@@ -14,7 +14,7 @@ public sealed class UserProfileRecord
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }
     public string? TeacherPinHash { get; set; }
-    // Administrators see /admin. Granted by listing the email in AWYKEN_ADMIN_EMAILS.
+    // Administrators see /admin. New public sign-ups always start without this role.
     public bool IsAdmin { get; set; }
     public bool IsDisabled { get; set; }
     public string? FullName { get; set; }
@@ -29,6 +29,7 @@ public sealed class UserProfileRecord
     public string? Guardian { get; set; }
     public string? Gender { get; set; }
     public string? DateOfBirth { get; set; }
+    public string? Phone { get; set; }
     // Store both user-entered addresses and resolved coordinates to avoid repeat lookups.
     public string? HomeAddress { get; set; }
     public double? HomeLatitude { get; set; }
