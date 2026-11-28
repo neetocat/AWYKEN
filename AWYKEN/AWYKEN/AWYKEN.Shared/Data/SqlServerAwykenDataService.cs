@@ -23,16 +23,17 @@ public sealed class SqlServerAwykenDataService(
     private bool _initialized;
 
     public bool IsAuthenticated => accountSession.IsAuthenticated;
-    public async Task<bool> HasTeacherPinAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> HasTeacherPinAsync(int scheduleRecordId, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
-        return await db.Profiles.AsNoTracking().Where(profile => profile.Id == profileId)
-            .Select(profile => profile.TeacherPinHash != null).SingleAsync(cancellationToken);
+        return await db.SubjectTeacherAccess.AsNoTracking()
+            .AnyAsync(access => access.ProfileId == profileId && access.ScheduleRecordId == scheduleRecordId,
+                cancellationToken);
     }
 
-    public async Task<string?> CreateTeacherPinAsync(string pin, string confirmation,
+    public async Task<string?> CreateTeacherPinAsync(int scheduleRecordId, string pin, string confirmation,
         CancellationToken cancellationToken = default)
     {
         if (pin.Length != 4 || !pin.All(char.IsAsciiDigit))
@@ -43,24 +44,34 @@ public sealed class SqlServerAwykenDataService(
         await InitializeAsync(cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
-        var profile = await db.Profiles.SingleAsync(item => item.Id == profileId, cancellationToken);
-        if (!string.IsNullOrEmpty(profile.TeacherPinHash))
-            return "A teacher password has already been created for this profile.";
+        if (!await db.Schedule.AnyAsync(item => item.Id == scheduleRecordId && item.ProfileId == profileId,
+                cancellationToken))
+            return "That subject is no longer on this COR.";
+        if (await db.SubjectTeacherAccess.AnyAsync(
+                access => access.ProfileId == profileId && access.ScheduleRecordId == scheduleRecordId,
+                cancellationToken))
+            return "A teacher password has already been created for this subject.";
 
-        profile.TeacherPinHash = await Task.Run(() => LocalPasswordHasher.Hash(pin), cancellationToken);
+        db.SubjectTeacherAccess.Add(new SubjectTeacherAccessRecord
+        {
+            ProfileId = profileId,
+            ScheduleRecordId = scheduleRecordId,
+            PasswordHash = await Task.Run(() => LocalPasswordHasher.Hash(pin), cancellationToken)
+        });
         await db.SaveChangesAsync(cancellationToken);
         return null;
     }
 
-    public async Task<bool> ValidateTeacherPinAsync(string pin, CancellationToken cancellationToken = default)
+    public async Task<bool> ValidateTeacherPinAsync(int scheduleRecordId, string pin, CancellationToken cancellationToken = default)
     {
         if (pin.Length != 4 || !pin.All(char.IsAsciiDigit))
             return false;
         await InitializeAsync(cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
-        var hash = await db.Profiles.AsNoTracking().Where(profile => profile.Id == profileId)
-            .Select(profile => profile.TeacherPinHash).SingleAsync(cancellationToken);
+        var hash = await db.SubjectTeacherAccess.AsNoTracking()
+            .Where(access => access.ProfileId == profileId && access.ScheduleRecordId == scheduleRecordId)
+            .Select(access => access.PasswordHash).SingleOrDefaultAsync(cancellationToken);
         return await Task.Run(() => LocalPasswordHasher.Verify(pin, hash), cancellationToken);
     }
 
@@ -1283,10 +1294,24 @@ public sealed class SqlServerAwykenDataService(
             .OrderByDescending(item => item.CreatedAt).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<int, int>> GetStudentIncentiveTotalsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var totals = await db.StudentIncentives.AsNoTracking()
+            .Where(item => item.ProfileId == profileId)
+            .GroupBy(item => item.ScheduleRecordId)
+            .Select(group => new { ScheduleRecordId = group.Key, Points = group.Sum(item => item.Points) })
+            .ToListAsync(cancellationToken);
+        return totals.ToDictionary(item => item.ScheduleRecordId, item => item.Points);
+    }
+
     public async Task AddStudentIncentiveAsync(int scheduleRecordId, string teacherPin, int points,
         string reason, CancellationToken cancellationToken = default)
     {
-        if (!await ValidateTeacherPinAsync(teacherPin, cancellationToken))
+        if (!await ValidateTeacherPinAsync(scheduleRecordId, teacherPin, cancellationToken))
             throw new UnauthorizedAccessException("The teacher password is incorrect.");
         if (points < 1 || points > 1000)
             throw new ArgumentOutOfRangeException(nameof(points), "Points must be between 1 and 1000.");

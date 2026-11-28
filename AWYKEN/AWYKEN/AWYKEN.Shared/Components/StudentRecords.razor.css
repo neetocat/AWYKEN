@@ -9,6 +9,9 @@
 .student-record-event { width:100%; text-align:left; font:inherit; color:#0a102b; cursor:pointer; }
 .student-record-card--selected .student-record-event { border-color:var(--event-accent, #5268ca); box-shadow:0 2px 8px rgb(12 18 38 / 8%); }
 .student-record-event .event-main { display:block; }
+.student-record-event .event-main { flex:1; min-width:0; }
+.student-record-points { display:grid; align-self:center; flex:0 0 48px; justify-items:end; color:#8b8b8b; font-size:8px; line-height:1.2; text-align:right; }
+.student-record-points strong { color:#888; font-size:10px; font-weight:500; }
 .student-record-event .event-course-code { display:block; }
 .student-record-event .event-subject-title { display:block; margin:0 0 12px; color:#0a102b; font-size:11px; font-weight:800; line-height:1.25; }
 .student-record-event .event-details { display:flex; }
