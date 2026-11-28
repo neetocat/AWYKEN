@@ -54,9 +54,10 @@ public interface IAwykenDataService
     Task<IReadOnlyList<ScheduleItem>> GetAllScheduleItemsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<StudentIncentiveRecord>> GetStudentIncentivesAsync(int scheduleRecordId,
         CancellationToken cancellationToken = default);
-    Task<bool> HasTeacherPinAsync(CancellationToken cancellationToken = default);
-    Task<string?> CreateTeacherPinAsync(string pin, string confirmation, CancellationToken cancellationToken = default);
-    Task<bool> ValidateTeacherPinAsync(string pin, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<int, int>> GetStudentIncentiveTotalsAsync(CancellationToken cancellationToken = default);
+    Task<bool> HasTeacherPinAsync(int scheduleRecordId, CancellationToken cancellationToken = default);
+    Task<string?> CreateTeacherPinAsync(int scheduleRecordId, string pin, string confirmation, CancellationToken cancellationToken = default);
+    Task<bool> ValidateTeacherPinAsync(int scheduleRecordId, string pin, CancellationToken cancellationToken = default);
     Task AddStudentIncentiveAsync(int scheduleRecordId, string teacherPin, int points, string reason,
         CancellationToken cancellationToken = default);
 }

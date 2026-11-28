@@ -34,6 +34,7 @@
                                 @if (!string.IsNullOrWhiteSpace(subject.Days)) { <span>@subject.Days</span> }
                             </span>
                         </span>
+                        <span class="student-record-points"><span>Total points:</span><strong>@PointTotals.GetValueOrDefault(ParseId(subject.Id))</strong></span>
                     </button>
 
                     @if (selected)
@@ -42,11 +43,11 @@
                             @if (!HasTeacherPin)
                             {
                                 <form class="student-record-form" @onsubmit="CreateTeacherPinAsync" @onsubmit:preventDefault="true">
-                                    <p class="student-record-notice">Create a four-digit teacher password. You’ll only need to do this once.</p>
+                                    <p class="student-record-notice">Create a four-digit teacher password for this subject.</p>
                                     <label class="student-record-label" for="new-teacher-pin">Create password</label>
-                                    <input id="new-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" />
+                                    <input id="new-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
                                     <label class="student-record-label" for="confirm-teacher-pin">Confirm password</label>
-                                    <input id="confirm-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="Enter it again" @bind="TeacherPinConfirmation" />
+                                    <input id="confirm-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="Enter it again" @bind="TeacherPinConfirmation" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
                                     <button type="submit" class="cor-empty__action" disabled="@IsSaving">@(IsSaving ? "Saving…" : "Save teacher password")</button>
                                     @if (!string.IsNullOrWhiteSpace(TeacherMessage)) { <p class="student-record-notice" role="alert">@TeacherMessage</p> }
                                 </form>
@@ -57,7 +58,7 @@
                                     <label class="student-record-label" for="teacher-pin">Teacher password</label>
                                     <div class="student-record-inline-form">
                                         <input id="teacher-pin" inputmode="numeric" autocomplete="off" maxlength="4"
-                                               type="password" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" />
+                                               type="password" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
                                         <button type="submit" class="cor-empty__action">Unlock</button>
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(TeacherMessage)) { <p class="student-record-notice" role="alert">@TeacherMessage</p> }
@@ -97,6 +98,7 @@
 
 @code {
     private List<ScheduleItem> Subjects { get; set; } = [];
+    private IReadOnlyDictionary<int, int> PointTotals { get; set; } = new Dictionary<int, int>();
     private ScheduleItem? SelectedSubject { get; set; }
     private IReadOnlyList<StudentIncentiveRecord> Incentives { get; set; } = [];
     private string TeacherPinInput { get; set; } = "";
@@ -112,7 +114,7 @@
     protected override async Task OnInitializedAsync()
     {
         Subjects = (await Data.GetAllScheduleItemsAsync()).ToList();
-        HasTeacherPin = await Data.HasTeacherPinAsync();
+        PointTotals = await Data.GetStudentIncentiveTotalsAsync();
     }
 
     private async Task SelectSubjectAsync(ScheduleItem subject)
@@ -127,6 +129,7 @@
         ClearTeacherAccess();
         TeacherMessage = "";
         ReasonInput = "";
+        HasTeacherPin = await Data.HasTeacherPinAsync(ParseId(subject.Id));
         Incentives = await Data.GetStudentIncentivesAsync(ParseId(subject.Id));
     }
 
@@ -137,7 +140,8 @@
         TeacherMessage = "";
         try
         {
-            var error = await Data.CreateTeacherPinAsync(TeacherPinInput, TeacherPinConfirmation);
+            if (SelectedSubject is null) return;
+            var error = await Data.CreateTeacherPinAsync(ParseId(SelectedSubject.Id), TeacherPinInput, TeacherPinConfirmation);
             if (error is not null)
             {
                 TeacherMessage = error;
@@ -155,7 +159,8 @@
 
     private async Task UnlockTeacherAsync()
     {
-        TeacherUnlocked = await Data.ValidateTeacherPinAsync(TeacherPinInput);
+        if (SelectedSubject is null) return;
+        TeacherUnlocked = await Data.ValidateTeacherPinAsync(ParseId(SelectedSubject.Id), TeacherPinInput);
         TeacherMessage = TeacherUnlocked ? "Teacher access granted." : "That four-digit password is incorrect.";
         AuthorizedTeacherPin = TeacherUnlocked ? TeacherPinInput : "";
         TeacherPinInput = "";
@@ -170,6 +175,7 @@
         {
             await Data.AddStudentIncentiveAsync(ParseId(SelectedSubject.Id), AuthorizedTeacherPin, PointsInput, ReasonInput);
             Incentives = await Data.GetStudentIncentivesAsync(ParseId(SelectedSubject.Id));
+            PointTotals = await Data.GetStudentIncentiveTotalsAsync();
             TeacherMessage = "Incentive points added.";
             ReasonInput = "";
             PointsInput = 1;
@@ -191,6 +197,8 @@
         TeacherPinConfirmation = "";
         AuthorizedTeacherPin = "";
     }
+
+    private static void BlockClipboard(Microsoft.AspNetCore.Components.Web.ClipboardEventArgs _) { }
 
     private static int ParseId(string id) => int.TryParse(id, out var parsed) ? parsed : 0;
 }

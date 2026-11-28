@@ -535,6 +535,35 @@ namespace AWYKEN.Shared.Data.Migrations
                     b.ToTable("StudentIncentives", (string)null);
                 });
 
+            modelBuilder.Entity("AWYKEN.Shared.Data.SubjectTeacherAccessRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScheduleRecordId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScheduleRecordId");
+
+                    b.HasIndex("ProfileId", "ScheduleRecordId")
+                        .IsUnique();
+
+                    b.ToTable("SubjectTeacherAccess", (string)null);
+                });
+
             modelBuilder.Entity("AWYKEN.Shared.Data.SubjectRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -763,6 +792,21 @@ namespace AWYKEN.Shared.Data.Migrations
                 });
 
             modelBuilder.Entity("AWYKEN.Shared.Data.StudentIncentiveRecord", b =>
+                {
+                    b.HasOne("AWYKEN.Shared.Data.UserProfileRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AWYKEN.Shared.Data.ScheduleRecord", null)
+                        .WithMany()
+                        .HasForeignKey("ScheduleRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AWYKEN.Shared.Data.SubjectTeacherAccessRecord", b =>
                 {
                     b.HasOne("AWYKEN.Shared.Data.UserProfileRecord", null)
                         .WithMany()

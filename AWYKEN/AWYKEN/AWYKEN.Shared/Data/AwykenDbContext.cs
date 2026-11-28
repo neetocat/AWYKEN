@@ -14,6 +14,7 @@ public sealed class AwykenDbContext(DbContextOptions<AwykenDbContext> options)
     public DbSet<ScheduleRecord> Schedule => Set<ScheduleRecord>();
     public DbSet<CourseNoteRecord> Courses => Set<CourseNoteRecord>();
     public DbSet<StudentIncentiveRecord> StudentIncentives => Set<StudentIncentiveRecord>();
+    public DbSet<SubjectTeacherAccessRecord> SubjectTeacherAccess => Set<SubjectTeacherAccessRecord>();
     public DbSet<AdminActivityLogRecord> AdminActivityLogs => Set<AdminActivityLogRecord>();
     public DbSet<AppSettingsRecord> AppSettings => Set<AppSettingsRecord>();
     public DbSet<CalendarFeedRecord> CalendarFeeds => Set<CalendarFeedRecord>();
@@ -156,6 +157,17 @@ public sealed class AwykenDbContext(DbContextOptions<AwykenDbContext> options)
             entity.HasIndex(item => new { item.ProfileId, item.ScheduleRecordId, item.CreatedAt });
             // Same SQL Server restriction as Courses: only one cascade path may reach this
             // table, so the profile key is NO ACTION and the schedule key cascades.
+            entity.HasOne<UserProfileRecord>().WithMany().HasForeignKey(item => item.ProfileId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne<ScheduleRecord>().WithMany().HasForeignKey(item => item.ScheduleRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SubjectTeacherAccessRecord>(entity =>
+        {
+            entity.ToTable("SubjectTeacherAccess");
+            entity.Property(item => item.PasswordHash).HasMaxLength(300).IsRequired();
+            entity.HasIndex(item => new { item.ProfileId, item.ScheduleRecordId }).IsUnique();
             entity.HasOne<UserProfileRecord>().WithMany().HasForeignKey(item => item.ProfileId)
                 .OnDelete(DeleteBehavior.NoAction);
             entity.HasOne<ScheduleRecord>().WithMany().HasForeignKey(item => item.ScheduleRecordId)
