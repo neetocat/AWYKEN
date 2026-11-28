@@ -1,0 +1,19 @@
+.attendance-summary-page .attendance-back { display:grid; width:35px; height:35px; place-items:center; border:1px solid #dce2ed; border-radius:10px; background:#fff; color:#050a3d; font-size:25px; line-height:1; cursor:pointer; }
+.attendance-summary-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; padding:12px 14px; border:1px solid #dce2ec; border-radius:14px; background:#fff; color:#53617a; font-size:13px; font-weight:700; }
+.attendance-summary-controls select { min-width:140px; min-height:38px; padding:6px 10px; border:1px solid #dce2ec; border-radius:9px; background:#fff; color:#0c1226; font:inherit; }
+.attendance-summary-section { margin:0 0 18px; overflow:hidden; border:1px solid #dce2ec; border-radius:14px; background:#fff; }
+.attendance-summary-section > h2 { margin:0; padding:12px 14px; background:#080d3d; color:#fff; font-size:14px; }
+.attendance-summary-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 14px; border-bottom:1px solid #e5e8ef; }
+.attendance-summary-row:last-child { border-bottom:0; }
+.attendance-summary-row > div:first-child { display:grid; gap:4px; min-width:0; }
+.attendance-summary-row strong { color:#141a32; font-size:13px; }
+.attendance-summary-row small { color:#758096; font-size:11px; }
+.attendance-summary-row dl { display:flex; gap:10px; margin:0; }
+.attendance-summary-row dl > div { display:grid; justify-items:center; gap:2px; }
+.attendance-summary-row dt { color:#758096; font-size:9px; }
+.attendance-summary-row dd { margin:0; color:#19704b; font-size:13px; font-weight:800; }
+.attendance-summary-empty { padding:22px; border:1px solid #dce2ec; border-radius:15px; background:#fff; color:#68738e; text-align:center; font-size:13px; }
+.attendance-summary-empty h2 { margin:0 0 8px; color:#080d3d; font-size:17px; }
+.attendance-summary-empty p { margin:0 0 14px; }
+.attendance-summary-empty button { padding:10px 14px; border:0; border-radius:10px; background:#080d3d; color:#fff; font-weight:700; cursor:pointer; }
+@media (max-width:420px) { .attendance-summary-row { align-items:flex-start; flex-direction:column; } .attendance-summary-row dl { width:100%; justify-content:flex-start; } }
