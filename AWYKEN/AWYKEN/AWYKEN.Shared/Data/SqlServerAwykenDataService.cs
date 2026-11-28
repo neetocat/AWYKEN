@@ -1234,7 +1234,7 @@ public sealed class SqlServerAwykenDataService(
         note.RemindMe = remindMe;
         note.CreatedAtText = createdAtText;
         note.ClassTimeText = $"{schedule.StartsAt.ToString("h:mm tt", CultureInfo.InvariantCulture)} – {schedule.EndsAt.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
-        note.AttendanceStatus = attendanceStatus;
+        note.AttendanceStatus = classDate > DateOnly.FromDateTime(DateTime.Today) ? null : attendanceStatus;
         note.CourseCode = schedule.CourseCode;
         note.CourseTitle = schedule.Title;
         note.ImageData = imageData;
@@ -1294,7 +1294,8 @@ public sealed class SqlServerAwykenDataService(
         note.Reminder = reminder;
         note.RemindMe = remindMe;
         note.CreatedAtText = createdAtText;
-        note.AttendanceStatus = attendanceStatus;
+        note.AttendanceStatus = DateOnly.FromDateTime(note.ClassDate) > DateOnly.FromDateTime(DateTime.Today)
+            ? null : attendanceStatus;
         note.ImageData = imageData;
         note.ImageContentType = imageContentType;
         await db.SaveChangesAsync(cancellationToken);
