@@ -81,18 +81,26 @@
                     </label>
                 </section>
 
-                <fieldset class="attendance-options">
-                    <legend>Attendance</legend>
-                    @foreach (var status in AttendanceStatuses)
-                    {
-                        <label class="attendance-choice">
-                            <input type="radio" name="attendanceStatus" value="@status"
-                                   checked="@(Draft.AttendanceStatus == status)"
-                                   @onchange="() => Draft.AttendanceStatus = status" />
-                            <span>@status</span>
-                        </label>
-                    }
-                </fieldset>
+                @if (OccurrenceDate <= DateOnly.FromDateTime(DateTime.Today))
+                {
+                    <fieldset class="attendance-options">
+                        <legend>Attendance</legend>
+                        @if (!string.IsNullOrWhiteSpace(Draft.AttendanceStatus))
+                        {
+                            <p class="attendance-locked">Attendance has been saved and can’t be changed.</p>
+                        }
+                        @foreach (var status in AttendanceStatuses)
+                        {
+                            <label class="attendance-choice">
+                                <input type="radio" name="attendanceStatus" value="@status"
+                                       checked="@(Draft.AttendanceStatus == status)"
+                                       disabled="@(!string.IsNullOrWhiteSpace(Draft.AttendanceStatus))"
+                                       @onchange="() => Draft.AttendanceStatus = status" />
+                                <span>@status</span>
+                            </label>
+                        }
+                    </fieldset>
+                }
             </div>
         }
 
@@ -223,6 +231,7 @@
     .attendance-options legend { margin-bottom: 8px; font-weight: 700; font-size: 14px; }
     .attendance-choice { display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important; padding: 8px 10px; border: 1px solid #d9deea; border-radius: 9px; }
     .class-form .attendance-choice input { width: auto; margin: 0; }
+    .attendance-locked { flex-basis: 100%; margin: 0 0 8px; color: #68738e; font-size: 12px; }
 
         .class-form-actions button {
             padding: 9px 14px;

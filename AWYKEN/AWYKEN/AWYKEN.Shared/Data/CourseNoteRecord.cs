@@ -19,3 +19,8 @@ public sealed class CourseNoteRecord
     public string CourseCode { get; set; } = "";
     public string CourseTitle { get; set; } = "";
 }
+
+/// <summary>Attendance entry enriched with the academic term used by the summary screen.</summary>
+public sealed record AttendanceSummaryRecord(
+    string CourseCode, string CourseTitle, DateOnly ClassDate, string AttendanceStatus,
+    string? SchoolYear, string? Semester);

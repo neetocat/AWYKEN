@@ -1,0 +1,137 @@
+@page "/attendance-summary"
+@using AWYKEN.Shared.Data
+@using AWYKEN.Shared.Services
+@inject IAwykenDataService Data
+@inject NavigationManager Navigation
+
+<PageTitle>Attendance summary - AWYKEN</PageTitle>
+
+<div class="flow-shell settings-screen attendance-summary-page">
+    <main class="flow-scroll">
+        <div class="flow-content">
+            <header class="settings-header app-page-header">
+                <div class="brand-mark" role="img" aria-label="AWYKEN logo">
+                    <img src="_content/AWYKEN.Shared/images/icon/awyken-logo-transparent-cut.png" alt="" />
+                </div>
+                <div class="settings-title"><h1>Attendance</h1><p>Summary of your saved class attendance</p></div>
+                <button class="outline-icon-button attendance-back" aria-label="Back to settings" @onclick='() => Navigation.NavigateTo("/settings")'>‹</button>
+            </header>
+
+            <section class="attendance-summary-controls" aria-label="Sort attendance summary">
+                <label for="attendance-sort">Sort by</label>
+                <select id="attendance-sort" @bind="SortMode">
+                    <option value="Semester">Semester</option>
+                    <option value="Year">Year</option>
+                    <option value="Subject">Subject</option>
+                </select>
+            </section>
+
+            @if (IsLoading)
+            {
+                <p class="attendance-summary-empty">Loading attendance…</p>
+            }
+            else if (Records.Count == 0)
+            {
+                <section class="attendance-summary-empty">
+                    <h2>No attendance recorded yet</h2>
+                    <p>Save attendance from a class note to see your summary here.</p>
+                    <button type="button" @onclick='() => Navigation.NavigateTo("/schedule")'>Open schedule</button>
+                </section>
+            }
+            else
+            {
+                @foreach (var section in SummaryRows.GroupBy(row => row.Heading))
+                {
+                    <section class="attendance-summary-section">
+                        <h2>@section.Key</h2>
+                        @foreach (var row in section)
+                        {
+                            <article class="attendance-summary-row">
+                                <div><strong>@row.Title</strong><small>@row.Subtitle</small></div>
+                                <dl>
+                                    <div><dt>Present</dt><dd>@row.Present</dd></div>
+                                    <div><dt>Absent</dt><dd>@row.Absent</dd></div>
+                                    <div><dt>Async</dt><dd>@row.Asynchronous</dd></div>
+                                </dl>
+                            </article>
+                        }
+                    </section>
+                }
+            }
+        </div>
+    </main>
+
+    <nav class="schedule-bottom-nav" aria-label="Main navigation">
+        <button @onclick='() => Navigation.NavigateTo("/")'><span class="bottom-icon home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg></span><span>Home</span></button>
+        <button @onclick='() => Navigation.NavigateTo("/schedule")'><span class="bottom-icon calendar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg></span><span>Schedule</span></button>
+        <button class="add-nav-item" aria-label="Add class" @onclick='() => Navigation.NavigateTo("/add-class")'><span class="add-button">+</span><span class="nav-label">Add</span></button>
+        <button @onclick='() => Navigation.NavigateTo("/notes")'><span class="bottom-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" /></svg></span><span>Notes</span></button>
+        <button class="current" aria-current="page" @onclick='() => Navigation.NavigateTo("/settings")'><span class="bottom-icon profile-icon" aria-hidden="true">♙</span><span>Profile</span></button>
+    </nav>
+</div>
+
+@code {
+    private IReadOnlyList<AttendanceSummaryRecord> Records = [];
+    private string SortMode = "Semester";
+    private bool IsLoading = true;
+
+    private IEnumerable<SummaryRow> SummaryRows
+    {
+        get
+        {
+            var datedRecords = Records.Where(record => record.ClassDate <= DateOnly.FromDateTime(DateTime.Today));
+            if (SortMode == "Subject")
+            {
+                return datedRecords.GroupBy(SubjectKey).OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+                    .SelectMany(subject => subject.GroupBy(TermLabel).OrderByDescending(term => TermSortKey(term.Key))
+                        .Select(term => MakeRow(subject.Key, term.Key, "Attendance by semester", term)));
+            }
+            if (SortMode == "Year")
+            {
+                return datedRecords.GroupBy(record => record.SchoolYear ?? "Unassigned year")
+                    .OrderByDescending(group => group.Key, StringComparer.OrdinalIgnoreCase)
+                    .SelectMany(year => year.GroupBy(SubjectKey).OrderBy(subject => subject.Key, StringComparer.OrdinalIgnoreCase)
+                        .Select(subject => MakeRow(year.Key, subject.Key, "Across semesters", subject)));
+            }
+            return datedRecords.GroupBy(TermLabel)
+                .OrderByDescending(group => TermSortKey(group.Key))
+                .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+                .SelectMany(term => term.GroupBy(SubjectKey).OrderBy(subject => subject.Key, StringComparer.OrdinalIgnoreCase)
+                    .Select(subject => MakeRow(term.Key, subject.Key, subject.First().CourseTitle, subject)));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { Records = await Data.GetAttendanceSummaryAsync(); }
+        finally { IsLoading = false; }
+    }
+
+    private static string SubjectKey(AttendanceSummaryRecord record) => $"{record.CourseCode} · {record.CourseTitle}";
+    private static string TermLabel(AttendanceSummaryRecord record) =>
+        record.SchoolYear is null && record.Semester is null ? "Unassigned term" :
+        $"{record.SchoolYear ?? "Unassigned year"} · {record.Semester ?? "Unassigned semester"} semester";
+    private static (int Year, int Semester) TermSortKey(string term)
+    {
+        var year = int.TryParse(term.AsSpan(0, Math.Min(4, term.Length)), out var parsedYear) ? parsedYear : 0;
+        var normalized = term.ToLowerInvariant();
+        var semester = normalized.Contains("summer") ? 3 : normalized.Contains("2nd") ? 2 : normalized.Contains("1st") ? 1 : 0;
+        return (year, semester);
+    }
+
+    private static SummaryRow MakeRow(string heading, string title, string subtitle,
+        IEnumerable<AttendanceSummaryRecord> records)
+    {
+        var entries = records.ToList();
+        return new SummaryRow(heading, title, subtitle,
+            CountUniqueDays(entries, "Present"), CountUniqueDays(entries, "Absent"), CountUniqueDays(entries, "Asynchronous"));
+    }
+
+    private static int CountUniqueDays(IEnumerable<AttendanceSummaryRecord> records, string status) => records
+        .Where(record => string.Equals(record.AttendanceStatus, status, StringComparison.OrdinalIgnoreCase))
+        .Select(record => record.ClassDate)
+        .Distinct()
+        .Count();
+
+    private sealed record SummaryRow(string Heading, string Title, string Subtitle, int Present, int Absent, int Asynchronous);
+}

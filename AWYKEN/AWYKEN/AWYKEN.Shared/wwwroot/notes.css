@@ -22,6 +22,7 @@
 .course-note-card { margin-bottom: 10px; padding: 15px; border: 1px solid #dce2ee; border-radius: 15px; background: white; }
 .course-note-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: #69748d; font-size: 12px; }
 .course-note-attendance { padding: 4px 8px; border-radius: 999px; background: #e8f5ee; color: #19704b; font-weight: 700; }
+.note-attendance-locked { margin: 0 0 8px; color: #68738e; font-size: 12px; }
 .course-note-text { margin: 12px 0 0; white-space: pre-wrap; line-height: 1.5; }
 .course-note-reminder { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #5268ca; border-radius: 8px; background: #f4f6fb; }
 .course-note-reminder h3 { margin: 0 0 5px; font-size: 12px; }

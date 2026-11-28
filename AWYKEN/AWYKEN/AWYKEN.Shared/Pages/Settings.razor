@@ -48,12 +48,7 @@
 
                 @if (Data.IsAuthenticated)
                 {
-                    <button class="row-action logout-action"
-                            aria-label="Log out"
-                            @onclick="OpenLogoutConfirmation"
-                            @onclick:stopPropagation="true">
-                        Log out
-                    </button>
+                    <span class="profile-card-chevron" aria-hidden="true">@Icon("chevron")</span>
                 }
                 else
                 {
@@ -104,6 +99,14 @@
                     <span class="row-copy">
                         <strong>Student records</strong>
                         <small>Subjects and teacher-awarded points</small>
+                    </span>
+                    <span class="row-chevron">@Icon("chevron")</span>
+                </button>
+                <button class="settings-row" @onclick='() => Navigation.NavigateTo("/attendance-summary")'>
+                    <span class="row-icon">@Icon("info")</span>
+                    <span class="row-copy">
+                        <strong>Attendance summary</strong>
+                        <small>Review attendance by semester, year, or subject</small>
                     </span>
                     <span class="row-chevron">@Icon("chevron")</span>
                 </button>
@@ -297,6 +300,17 @@
                     <span class="row-chevron">@Icon("chevron")</span>
                 </button>
             </section>
+
+            @if (Data.IsAuthenticated)
+            {
+                <section class="settings-section settings-logout-section" aria-label="Account actions">
+                    <button class="settings-row logout-setting-row" @onclick="OpenLogoutConfirmation">
+                        <span class="row-icon">@Icon("user")</span>
+                        <span class="row-copy"><strong>Log out</strong><small>Sign out of your AWYKEN account</small></span>
+                        <span class="row-chevron">@Icon("chevron")</span>
+                    </button>
+                </section>
+            }
 
         </div>
     </main>
