@@ -63,7 +63,7 @@
                             <div class="course-note-meta">
                                 <time>@note.ClassDate.ToString("ddd, MMM d, yyyy")</time>
                                 <span>Schedule: @note.ClassTimeText</span>
-                                @if (!string.IsNullOrWhiteSpace(note.AttendanceStatus))
+                                @if (!IsFutureNote(note) && !string.IsNullOrWhiteSpace(note.AttendanceStatus))
                                 {
                                     <span class="course-note-attendance">@note.AttendanceStatus</span>
                                 }
@@ -79,17 +79,25 @@
                                         <input type="checkbox" @bind="EditRemindMe" />
                                         Remind me the day before and on this day
                                     </label>
-                                    <fieldset>
-                                        <legend>Attendance</legend>
-                                        @foreach (var status in AttendanceStatuses)
-                        {
-                                            <label class="note-attendance-choice">
-                                                <input type="radio" name="noteAttendance" value="@status"
-                                                       checked="@(EditAttendance == status)"
-                                                       @onchange="() => EditAttendance = status" /> @status
-                                            </label>
-                        }
-                                    </fieldset>
+                                    @if (!IsFutureNote(note))
+                                    {
+                                        <fieldset>
+                                            <legend>Attendance</legend>
+                                            @if (!string.IsNullOrWhiteSpace(note.AttendanceStatus))
+                                            {
+                                                <p class="note-attendance-locked">Attendance has been saved and can’t be changed.</p>
+                                            }
+                                            @foreach (var status in AttendanceStatuses)
+                                            {
+                                                <label class="note-attendance-choice">
+                                                    <input type="radio" name="noteAttendance" value="@status"
+                                                           checked="@(EditAttendance == status)"
+                                                           disabled="@(!string.IsNullOrWhiteSpace(note.AttendanceStatus))"
+                                                           @onchange="() => EditAttendance = status" /> @status
+                                                </label>
+                                            }
+                                        </fieldset>
+                                    }
                                     <label>Photos</label>
                                     <Microsoft.AspNetCore.Components.Forms.InputFile accept="image/*" multiple OnChange="LoadEditImagesAsync" />
                                     @if (EditImages.Count > 0)
@@ -198,6 +206,9 @@
         return ScheduleColorPalette.ForRecordId(paletteIndex);
     }
 
+    private static bool IsFutureNote(CourseNoteRecord note) =>
+        DateOnly.FromDateTime(note.ClassDate) > DateOnly.FromDateTime(DateTime.Today);
+
     private void OpenEdit(CourseNoteRecord note)
     {
         EditingNoteId = note.Id;
@@ -216,8 +227,10 @@
         try
         {
             var photoBytes = EditImages.Count == 0 ? null : JsonSerializer.SerializeToUtf8Bytes(EditImages);
+            var note = CourseNotes.FirstOrDefault(item => item.Id == noteId);
+            var attendanceStatus = note is not null && IsFutureNote(note) ? null : EditAttendance;
             await Data.UpdateCourseNoteAsync(noteId, EditText, EditReminder, EditRemindMe, EditCreatedAt,
-                EditAttendance, photoBytes, photoBytes is null ? null : PhotoCollectionContentType);
+                attendanceStatus, photoBytes, photoBytes is null ? null : PhotoCollectionContentType);
             await LoadCourseNotesAsync();
             if (SelectedCourseCode is not null && !SelectedCourseNotes.Any())
                 ClearSelectedCourse();

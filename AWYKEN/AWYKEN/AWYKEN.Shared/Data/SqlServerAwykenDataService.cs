@@ -307,6 +307,34 @@ public sealed class SqlServerAwykenDataService(
         return null;
     }
 
+    public async Task<string?> ChangePasswordAsync(string currentPassword, string newPassword,
+        string confirmation, CancellationToken cancellationToken = default)
+    {
+        if (!IsAuthenticated)
+            return "Sign in to change your password.";
+        if (string.IsNullOrEmpty(currentPassword))
+            return "Enter your current password.";
+        if (newPassword.Length < 8)
+            return "Use a password with at least 8 characters.";
+        if (!string.Equals(newPassword, confirmation, StringComparison.Ordinal))
+            return "The new passwords do not match.";
+        if (string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+            return "Choose a password different from your current one.";
+
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var profile = await db.Profiles.SingleOrDefaultAsync(item => item.Id == profileId && item.Email != null,
+            cancellationToken);
+        if (profile?.PasswordHash is null || !await Task.Run(
+                () => LocalPasswordHasher.Verify(currentPassword, profile.PasswordHash), cancellationToken))
+            return "Your current password is incorrect.";
+
+        profile.PasswordHash = await Task.Run(() => LocalPasswordHasher.Hash(newPassword), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return null;
+    }
+
     public async Task<bool> IsAdminAsync(CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -1217,7 +1245,10 @@ public sealed class SqlServerAwykenDataService(
         note.RemindMe = remindMe;
         note.CreatedAtText = createdAtText;
         note.ClassTimeText = $"{schedule.StartsAt.ToString("h:mm tt", CultureInfo.InvariantCulture)} – {schedule.EndsAt.ToString("h:mm tt", CultureInfo.InvariantCulture)}";
-        note.AttendanceStatus = attendanceStatus;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        note.AttendanceStatus = classDate > today
+            ? null
+            : !string.IsNullOrWhiteSpace(note.AttendanceStatus) ? note.AttendanceStatus : attendanceStatus;
         note.CourseCode = schedule.CourseCode;
         note.CourseTitle = schedule.Title;
         note.ImageData = imageData;
@@ -1236,6 +1267,35 @@ public sealed class SqlServerAwykenDataService(
             .OrderByDescending(note => note.ClassDate)
             .ThenByDescending(note => note.Id)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AttendanceSummaryRecord>> GetAttendanceSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var notes = await db.Courses.AsNoTracking()
+            .Where(note => note.ProfileId == profileId && note.AttendanceStatus != null)
+            .OrderBy(note => note.ClassDate)
+            .ToListAsync(cancellationToken);
+        var schedules = await db.Schedule.AsNoTracking().Where(row => row.ProfileId == profileId)
+            .Select(row => new { row.Id, row.TermId })
+            .ToDictionaryAsync(row => row.Id, row => row.TermId, cancellationToken);
+        var terms = await db.AcademicTerms.AsNoTracking()
+            .Select(term => new { term.Id, term.SchoolYear, term.Semester, term.StartDate, term.EndDate })
+            .ToListAsync(cancellationToken);
+
+        return notes.Select(note =>
+        {
+            var classDate = DateOnly.FromDateTime(note.ClassDate);
+            var term = schedules.TryGetValue(note.ScheduleRecordId, out var termId) && termId is int id
+                ? terms.FirstOrDefault(item => item.Id == id)
+                : null;
+            term ??= terms.FirstOrDefault(item => item.StartDate <= classDate && item.EndDate >= classDate);
+            return new AttendanceSummaryRecord(note.CourseCode, note.CourseTitle, classDate,
+                note.AttendanceStatus!, term?.SchoolYear, term?.Semester);
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<ScheduleItem>> GetAllScheduleItemsAsync(
@@ -1277,7 +1337,11 @@ public sealed class SqlServerAwykenDataService(
         note.Reminder = reminder;
         note.RemindMe = remindMe;
         note.CreatedAtText = createdAtText;
-        note.AttendanceStatus = attendanceStatus;
+        var classDate = DateOnly.FromDateTime(note.ClassDate);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        note.AttendanceStatus = classDate > today
+            ? null
+            : !string.IsNullOrWhiteSpace(note.AttendanceStatus) ? note.AttendanceStatus : attendanceStatus;
         note.ImageData = imageData;
         note.ImageContentType = imageContentType;
         await db.SaveChangesAsync(cancellationToken);
