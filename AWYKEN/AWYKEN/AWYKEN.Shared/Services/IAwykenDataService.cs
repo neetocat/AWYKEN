@@ -45,6 +45,7 @@ public interface IAwykenDataService
         string? attendanceStatus, byte[]? imageData, string? imageContentType,
         CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CourseNoteRecord>> GetCourseNotesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AttendanceSummaryRecord>> GetAttendanceSummaryAsync(CancellationToken cancellationToken = default);
     Task<CourseNoteRecord?> GetCourseNoteAsync(string scheduleId, DateOnly classDate,
         CancellationToken cancellationToken = default);
     Task UpdateCourseNoteAsync(int noteId, string text, string? reminder, bool remindMe, string createdAtText,
