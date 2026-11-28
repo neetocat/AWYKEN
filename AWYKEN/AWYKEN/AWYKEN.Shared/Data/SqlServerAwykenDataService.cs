@@ -1258,6 +1258,35 @@ public sealed class SqlServerAwykenDataService(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<AttendanceSummaryRecord>> GetAttendanceSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var notes = await db.Courses.AsNoTracking()
+            .Where(note => note.ProfileId == profileId && note.AttendanceStatus != null)
+            .OrderBy(note => note.ClassDate)
+            .ToListAsync(cancellationToken);
+        var schedules = await db.Schedule.AsNoTracking().Where(row => row.ProfileId == profileId)
+            .Select(row => new { row.Id, row.TermId })
+            .ToDictionaryAsync(row => row.Id, row => row.TermId, cancellationToken);
+        var terms = await db.AcademicTerms.AsNoTracking()
+            .Select(term => new { term.Id, term.SchoolYear, term.Semester, term.StartDate, term.EndDate })
+            .ToListAsync(cancellationToken);
+
+        return notes.Select(note =>
+        {
+            var classDate = DateOnly.FromDateTime(note.ClassDate);
+            var term = schedules.TryGetValue(note.ScheduleRecordId, out var termId) && termId is int id
+                ? terms.FirstOrDefault(item => item.Id == id)
+                : null;
+            term ??= terms.FirstOrDefault(item => item.StartDate <= classDate && item.EndDate >= classDate);
+            return new AttendanceSummaryRecord(note.CourseCode, note.CourseTitle, classDate,
+                note.AttendanceStatus!, term?.SchoolYear, term?.Semester);
+        }).ToList();
+    }
+
     public async Task<IReadOnlyList<ScheduleItem>> GetAllScheduleItemsAsync(
         CancellationToken cancellationToken = default)
     {
