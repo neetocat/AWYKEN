@@ -81,18 +81,21 @@
                     </label>
                 </section>
 
-                <fieldset class="attendance-options">
-                    <legend>Attendance</legend>
-                    @foreach (var status in AttendanceStatuses)
-                    {
-                        <label class="attendance-choice">
-                            <input type="radio" name="attendanceStatus" value="@status"
-                                   checked="@(Draft.AttendanceStatus == status)"
-                                   @onchange="() => Draft.AttendanceStatus = status" />
-                            <span>@status</span>
-                        </label>
-                    }
-                </fieldset>
+                @if (OccurrenceDate <= DateOnly.FromDateTime(DateTime.Today))
+                {
+                    <fieldset class="attendance-options">
+                        <legend>Attendance</legend>
+                        @foreach (var status in AttendanceStatuses)
+                        {
+                            <label class="attendance-choice">
+                                <input type="radio" name="attendanceStatus" value="@status"
+                                       checked="@(Draft.AttendanceStatus == status)"
+                                       @onchange="() => Draft.AttendanceStatus = status" />
+                                <span>@status</span>
+                            </label>
+                        }
+                    </fieldset>
+                }
             </div>
         }
 
