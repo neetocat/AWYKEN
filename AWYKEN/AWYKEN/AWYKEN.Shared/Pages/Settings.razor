@@ -102,6 +102,14 @@
                     </span>
                     <span class="row-chevron">@Icon("chevron")</span>
                 </button>
+                <button class="settings-row" @onclick='() => Navigation.NavigateTo("/attendance-summary")'>
+                    <span class="row-icon">@Icon("info")</span>
+                    <span class="row-copy">
+                        <strong>Attendance summary</strong>
+                        <small>Review attendance by semester, year, or subject</small>
+                    </span>
+                    <span class="row-chevron">@Icon("chevron")</span>
+                </button>
             </section>
 
             @if (IsAdminUser && IsWebHost)
