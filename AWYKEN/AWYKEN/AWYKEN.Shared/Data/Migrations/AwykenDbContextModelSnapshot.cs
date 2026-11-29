@@ -22,6 +22,24 @@ namespace AWYKEN.Shared.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AWYKEN.Shared.Data.AccountRemovalRequestRecord", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Email").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<byte[]>("IdImage").HasColumnType("varbinary(max)");
+                    b.Property<string>("IdImageContentType").HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<int>("ProfileId").HasColumnType("int");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateTime>("RequestedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ReviewedAtUtc").HasColumnType("datetime2");
+                    b.Property<int?>("ReviewedByProfileId").HasColumnType("int");
+                    b.Property<string>("Status").IsRequired().ValueGeneratedOnAdd().HasMaxLength(20).HasColumnType("nvarchar(20)").HasDefaultValue("Pending");
+                    b.HasKey("Id");
+                    b.HasIndex("Status", "RequestedAtUtc");
+                    b.ToTable("AccountRemovalRequests", (string)null);
+                });
+
             modelBuilder.Entity("AWYKEN.Shared.Data.AcademicTermRecord", b =>
                 {
                     b.Property<int>("Id")

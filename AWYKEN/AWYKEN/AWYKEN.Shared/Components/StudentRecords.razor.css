@@ -23,6 +23,11 @@
 .student-record-label { display:block; color:#15172a; font-size:11px; font-weight:700; }
 .student-record-inline-form { display:flex; align-items:center; gap:8px; }
 .student-record-inline-form input { flex:1; min-width:0; }
+.student-pin-input-wrap { position:relative; display:flex; align-items:center; width:100%; min-width:0; }
+.student-record-inline-form .student-pin-input-wrap { flex:1; width:auto; }
+.student-pin-input-wrap input { padding-right:52px; }
+.student-pin-toggle { position:absolute; right:5px; padding:5px 7px; border:0; border-radius:6px; background:transparent; color:#5268ca; font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.student-pin-toggle:focus-visible { outline:2px solid #858dc6; outline-offset:1px; }
 .student-record-panel input { width:100%; padding:10px 11px; border:1px solid #dce2ec; border-radius:9px; background:#fff; color:#15172a; font:inherit; font-size:12px; }
 .student-record-panel .cor-empty__action { margin:0; padding:9px 13px; border:0; border-radius:9px; background:#000435; color:#fff; font-size:12px; font-weight:700; white-space:nowrap; cursor:pointer; }
 .student-record-form { display:grid; gap:8px; }

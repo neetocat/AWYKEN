@@ -47,6 +47,8 @@ public class ApiAwykenDataService : DispatchProxy
                 (bool)args[3]!, GetCancellationToken(args));
         if (targetMethod.Name == nameof(IAwykenDataService.SignOutAsync))
             return SignOutAsync(GetCancellationToken(args));
+        if (targetMethod.Name == nameof(IAwykenDataService.DeleteMyAccountAsync))
+            return DeleteMyAccountAsync((string)args[0]!, GetCancellationToken(args));
 
         var businessArguments = args.Where((_, index) =>
             targetMethod.GetParameters()[index].ParameterType != typeof(CancellationToken)).ToArray();
@@ -131,6 +133,18 @@ public class ApiAwykenDataService : DispatchProxy
         if (reply.Dashboard is not null)
             _state.ReplaceFromApiSnapshot(reply.Dashboard);
         return null;
+    }
+
+    private async Task<string?> DeleteMyAccountAsync(string password, CancellationToken cancellationToken)
+    {
+        var error = await CallAsync<string>(nameof(IAwykenDataService.DeleteMyAccountAsync), [password], cancellationToken);
+        if (error is null)
+        {
+            await _tokens.ClearAsync(cancellationToken);
+            _session.SignOut();
+            await InitializeAsync(cancellationToken);
+        }
+        return error;
     }
 
     private async Task SignOutAsync(CancellationToken cancellationToken)

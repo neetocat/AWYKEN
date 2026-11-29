@@ -19,6 +19,7 @@
   <nav class="admin-nav system-nav" aria-label="System navigation">
    <button class="nav-item @(activeSection == "Administrators" ? "selected" : "")" @onclick='() => Select("Administrators")'><span class="nav-icon">♙</span><span>Administrator Management</span></button>
    <button class="nav-item @(activeSection == "Activity Logs" ? "selected" : "")" @onclick='() => Select("Activity Logs")'><span class="nav-icon">▤</span><span>Activity Logs</span></button>
+   <button class="nav-item @(activeSection == "Account Removal Requests" ? "selected" : "")" @onclick='() => Select("Account Removal Requests")'><span class="nav-icon">▣</span><span>Account Removal Requests</span></button>
    <button class="nav-item @(activeSection == "Settings" ? "selected" : "")" @onclick='() => Select("Settings")'><span class="nav-icon">⚙</span><span>Settings</span></button>
   </nav>
   <div class="sidebar-account"><span class="account-kicker">ADMIN ACCESS</span><strong>Administrator</strong><span class="account-sub">AWYKEN school portal</span></div>
@@ -49,14 +50,9 @@
     <div class="announcement-management-view">
      <section class="feature-card announcement-management">
       <div class="card-heading">
-
-       <div><h2>@(editingAnnouncementId is null ? "Create an announcement" : "Edit announcement")</h2><p>Publish an update to every user’s home page.</p></div>
-       <span class="live-dot">@announcements.Count MESSAGES</span>
-
-       <div><h2>@(editingAnnouncementId is null ? "Create an announcement" : "Edit announcement")</h2><p>Save a draft or publish an update to every user’s home page.</p></div>
+        <div><h2>@(editingAnnouncementId is null ? "Create an announcement" : "Edit announcement")</h2><p>Save a draft or publish an update to every user’s home page.</p></div>
        <span class="coming-tag">@announcements.Count MESSAGES</span>
-
-      </div>`
+       </div>
       @if (!string.IsNullOrWhiteSpace(announcementNotice))
       {
        <p class="admin-notice @(announcementError ? "announcement-error" : "")" role="status">@announcementNotice</p>
@@ -64,7 +60,8 @@
       <label class="announcement-field">Title<input maxlength="160" @bind="announcementTitle" placeholder="e.g. Enrollment schedule update" /></label>
       <label class="announcement-field">Message<textarea maxlength="10000" rows="6" @bind="announcementBody" placeholder="Write the details students need to know…"></textarea></label>
       <div class="announcement-form-actions">
-       <div><button class="outline-action" @onclick="ResetAnnouncement">Clear</button><button class="primary-action admin-save-settings" disabled="@loading" @onclick="SaveAnnouncement">Publish announcement</button></div>
+       <label class="publish-toggle"><input type="checkbox" @bind="publishAnnouncement" /> Publish now</label>
+       <div><button class="outline-action" @onclick="ResetAnnouncement">Clear</button><button class="primary-action admin-save-settings" disabled="@loading" @onclick="SaveAnnouncement">@(publishAnnouncement ? "Publish announcement" : "Save as unpublished")</button></div>
       </div>
      </section>
      <section class="feature-card student-panel announcement-list-panel">
@@ -84,7 +81,7 @@
            <p>@announcement.Body</p>
            <small>Updated @announcement.UpdatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</small>
           </div>
-          <div class="announcement-row-actions">@if (!announcement.IsPublished) { <button class="outline-action" disabled="@loading" @onclick="() => PublishAnnouncement(announcement)">Publish</button> }<button class="outline-action" @onclick="() => EditAnnouncement(announcement)">Edit</button><button class="outline-action delete-announcement" @onclick="() => DeleteAnnouncement(announcement)">Delete</button></div>
+          <div class="announcement-row-actions"><button class="outline-action" disabled="@loading" @onclick="() => ToggleAnnouncementPublished(announcement)">@(announcement.IsPublished ? "Unpublish" : "Publish")</button><button class="outline-action" @onclick="() => EditAnnouncement(announcement)">Edit</button><button class="outline-action delete-announcement" @onclick="() => DeleteAnnouncement(announcement)">Delete</button></div>
          </article>
         }
        </div>
@@ -120,6 +117,26 @@
       </tbody></table></div>
       <p class="data-note">Showing up to 100 newest administrator events.</p>
      </section>
+     } else if (activeSection == "Account Removal Requests") {
+      <section class="feature-card student-panel">
+       <div class="card-heading"><div><h2>Pending account removal requests</h2><p>Review the reason and ID image before approving removal. The ID image is erased once reviewed.</p></div><span class="live-dot">@removalRequests.Count PENDING</span></div>
+       @if (removalNotice is not null) { <p class="admin-notice">@removalNotice</p> }
+       @if (removalRequests.Count == 0) { <div class="empty-state compact"><strong>No pending requests</strong><p>New requests will appear here.</p></div> }
+       else
+       {
+        <div class="activity-list">
+         @foreach (var request in removalRequests)
+         {
+          <article class="activity-row" @key="request.Id" style="align-items:flex-start;gap:18px;padding:18px 0">
+           <div style="flex:1;min-width:0"><strong>@request.Email</strong><span>Submitted @request.RequestedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span><p style="white-space:pre-wrap">@request.Reason</p>
+            @if (!string.IsNullOrWhiteSpace(request.IdImageDataUrl)) { <a href="@request.IdImageDataUrl" target="_blank" rel="noopener noreferrer"><img src="@request.IdImageDataUrl" alt="ID image for @request.Email account removal request" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;border:1px solid #d9dfeb;border-radius:10px;margin-top:10px" /></a> }
+           </div>
+           <div class="announcement-row-actions"><button class="primary-action" disabled="@loading" @onclick="() => ReviewRemovalRequest(request, true)">Approve and delete</button><button class="outline-action" disabled="@loading" @onclick="() => ReviewRemovalRequest(request, false)">Reject</button></div>
+          </article>
+         }
+        </div>
+       }
+      </section>
      } else if (activeSection == "Settings") {
       <section class="feature-card admin-settings-panel">
        <div class="card-heading"><div><h2>Application settings</h2><p>Control the public app name, registrations, and maintenance access.</p></div><span class="coming-tag">SAVED TO DATABASE</span></div>
@@ -145,17 +162,19 @@
  private List<UserProfileRecord> students = [], recentStudents = [];
   private List<AdminUserSummary> adminUsers = [];
   private List<AdminActivityLogRecord> activityLogs = [];
+  private List<AccountRemovalRequestSummary> removalRequests = [];
+  private string? removalNotice;
   private List<AnnouncementRecord> announcements = [];
   private int? editingAnnouncementId;
   private string announcementTitle = "", announcementBody = "", announcementNotice = "";
-  private bool announcementError;
+  private bool announcementError, publishAnnouncement;
   private string? adminNotice;
    private AppSettingsSnapshot? appSettings;
    private string appNameInput = "AWYKEN";
    private bool signupsEnabled = true, maintenanceMode;
   private List<AdminUserSummary> filteredAdminUsers => adminUsers.Where(account => string.IsNullOrWhiteSpace(accountSearch) || $"{account.DisplayName} {account.Email}".Contains(accountSearch, StringComparison.OrdinalIgnoreCase)).ToList();
  private List<UserProfileRecord> filteredStudents => students.Where(s => string.IsNullOrWhiteSpace(searchText) || string.Join(" ", s.DisplayName, s.FullName, s.StudentNumber, s.Email, s.StudentEmail, s.Program, s.Section).Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToList();
- private string SectionSubtitle => activeSection switch { "Dashboard" => "A clear view of AWYKEN’s academic activity and student accounts.", "Student Management" => "Search and review student account information from the live database.", "Academic Management" => "School wide subjects, classes, academic periods, and official schedules.", "School Calendar" => "Manage holidays, suspensions, examinations, and academic events.", "Announcements" => "Prepare school wide and academic announcements for students.", "Administrators" => "Manage administrator accounts and access permissions.", "Activity Logs" => "Review administrative actions and system activity.", _ => "Configure AWYKEN application settings." };
+ private string SectionSubtitle => activeSection switch { "Dashboard" => "A clear view of AWYKEN’s academic activity and student accounts.", "Student Management" => "Search and review student account information from the live database.", "Academic Management" => "School wide subjects, classes, academic periods, and official schedules.", "School Calendar" => "Manage holidays, suspensions, examinations, and academic events.", "Announcements" => "Prepare school wide and academic announcements for students.", "Administrators" => "Manage administrator accounts and access permissions.", "Activity Logs" => "Review administrative actions and system activity.", "Account Removal Requests" => "Review and decide account removal requests.", _ => "Configure AWYKEN application settings." };
  private string PlaceholderTitle => activeSection switch { "Academic Management" => "Official academic management is not stored yet", "School Calendar" => "School calendar is not stored yet", "Announcements" => "Announcements are not stored yet", "Administrators" => "Administrator access", "Activity Logs" => "Activity logs are not configured", _ => "Admin settings are not configured" };
  private string PlaceholderDescription => activeSection switch { "Academic Management" => "School-wide subjects, classes, and academic periods are managed in the catalog.", "School Calendar" => "Manage and publish holidays, suspensions, semester breaks, and examinations for students and guests.", "Announcements" => "Create and schedule school-wide student announcements.", "Administrators" => "Enabled administrators can promote, demote, and disable accounts from this page.", "Activity Logs" => "The current database does not record administrative activity.", _ => "System settings and backup controls are not available in the current database." };
  protected override async Task OnInitializedAsync()
@@ -172,14 +191,15 @@
   private async Task Select(string section) { activeSection = section; await RefreshData(); }
  private string IconFor(string section) => section switch { "Academic Management" => "▤", "School Calendar" => "▦", "Announcements" => "🔔", "Administrators" => "♙", "Activity Logs" => "▤", _ => "⚙" };
  private static string Initial(string? name) => string.IsNullOrWhiteSpace(name) ? "S" : name.Trim()[0].ToString().ToUpperInvariant();
-  private async Task RefreshData() { loading = true; loadError = null; try { await DataService.InitializeAsync(); if (!await DataService.IsAdminAsync()) { Nav.NavigateTo("/settings", replace: true); return; } await using var db = await ContextFactory.CreateDbContextAsync(); students = await db.Profiles.AsNoTracking().Where(p => p.Email != null).OrderBy(p => p.DisplayName).Select(p => new UserProfileRecord { Id = p.Id, DisplayName = p.DisplayName, FullName = p.FullName, StudentNumber = p.StudentNumber, Email = p.Email, StudentEmail = p.StudentEmail, Program = p.Program, College = p.College, YearLevel = p.YearLevel, Section = p.Section, AccountStatus = p.AccountStatus }).ToListAsync(); registeredStudents = students.Count; activeStudents = students.Count(p => string.Equals(p.AccountStatus, "Active", StringComparison.OrdinalIgnoreCase)); classes = await db.Schedule.AsNoTracking().CountAsync(); subjects = await db.Schedule.AsNoTracking().Select(s => s.CourseCode).Distinct().CountAsync(); recentStudents = students.OrderByDescending(p => p.Id).Take(4).ToList(); if (activeSection is "Announcements" or "Dashboard") announcements = (await DataService.GetAnnouncementsAsync()).ToList(); if (activeSection == "Administrators") adminUsers = (await DataService.GetAdminUsersAsync()).ToList(); if (activeSection == "Activity Logs") activityLogs = (await DataService.GetAdminActivityLogsAsync()).ToList(); if (activeSection == "Settings") { appSettings = await DataService.GetAppSettingsAsync(); appNameInput = appSettings.AppName; signupsEnabled = appSettings.SignupsEnabled; maintenanceMode = appSettings.MaintenanceMode; } } catch (Exception ex) { loadError = ex.GetBaseException().Message; } finally { loading = false; } }
+  private async Task RefreshData() { loading = true; loadError = null; try { await DataService.InitializeAsync(); if (!await DataService.IsAdminAsync()) { Nav.NavigateTo("/settings", replace: true); return; } await using var db = await ContextFactory.CreateDbContextAsync(); students = await db.Profiles.AsNoTracking().Where(p => p.Email != null).OrderBy(p => p.DisplayName).Select(p => new UserProfileRecord { Id = p.Id, DisplayName = p.DisplayName, FullName = p.FullName, StudentNumber = p.StudentNumber, Email = p.Email, StudentEmail = p.StudentEmail, Program = p.Program, College = p.College, YearLevel = p.YearLevel, Section = p.Section, AccountStatus = p.AccountStatus }).ToListAsync(); registeredStudents = students.Count; activeStudents = students.Count(p => string.Equals(p.AccountStatus, "Active", StringComparison.OrdinalIgnoreCase)); classes = await db.Schedule.AsNoTracking().CountAsync(); subjects = await db.Schedule.AsNoTracking().Select(s => s.CourseCode).Distinct().CountAsync(); recentStudents = students.OrderByDescending(p => p.Id).Take(4).ToList(); if (activeSection is "Announcements" or "Dashboard") announcements = (await DataService.GetAnnouncementsAsync()).ToList(); if (activeSection == "Administrators") adminUsers = (await DataService.GetAdminUsersAsync()).ToList(); if (activeSection == "Activity Logs") activityLogs = (await DataService.GetAdminActivityLogsAsync()).ToList(); if (activeSection == "Account Removal Requests") removalRequests = (await DataService.GetAccountRemovalRequestsAsync()).ToList(); if (activeSection == "Settings") { appSettings = await DataService.GetAppSettingsAsync(); appNameInput = appSettings.AppName; signupsEnabled = appSettings.SignupsEnabled; maintenanceMode = appSettings.MaintenanceMode; } } catch (Exception ex) { loadError = ex.GetBaseException().Message; } finally { loading = false; } }
+  private async Task ReviewRemovalRequest(AccountRemovalRequestSummary request, bool approve) { if (approve && !await JS.InvokeAsync<bool>("confirm", $"Approve removal and permanently delete the account for {request.Email}?")) return; removalNotice = await DataService.ReviewAccountRemovalRequestAsync(request.Id, approve); if (removalNotice is null) { removalNotice = approve ? $"Account removal approved for {request.Email}; the account and ID image were deleted." : $"Request rejected for {request.Email}; the ID image was deleted."; await RefreshData(); } }
   private async Task ChangeAdminRole(AdminUserSummary account) { adminNotice = await DataService.SetAdminRoleAsync(account.Id, !account.IsAdmin); if (adminNotice is null) { adminNotice = $"Administrator access {(account.IsAdmin ? "removed from" : "granted to")} {account.Email}."; await RefreshData(); } }
   private async Task ChangeAccountStatus(AdminUserSummary account) { adminNotice = await DataService.SetAccountDisabledAsync(account.Id, !account.IsDisabled); if (adminNotice is null) { adminNotice = $"Account {(account.IsDisabled ? "enabled" : "disabled")}: {account.Email}."; await RefreshData(); } }
   private async Task SaveSettings() { adminNotice = await DataService.UpdateAppSettingsAsync(appNameInput, signupsEnabled, maintenanceMode); if (adminNotice is null) { appSettings = await DataService.GetAppSettingsAsync(); adminNotice = "Application settings saved."; } }
-  private void EditAnnouncement(AnnouncementRecord item) { editingAnnouncementId = item.Id; announcementTitle = item.Title; announcementBody = item.Body; announcementNotice = ""; announcementError = false; }
-  private void ResetAnnouncement() { editingAnnouncementId = null; announcementTitle = ""; announcementBody = ""; announcementNotice = ""; announcementError = false; }
-  private async Task SaveAnnouncement() { announcementNotice = await DataService.SaveAnnouncementAsync(editingAnnouncementId, announcementTitle, announcementBody, true) ?? "Announcement published."; announcementError = announcementNotice != "Announcement published."; if (!announcementError) { ResetAnnouncement(); await RefreshData(); announcementNotice = "Announcement published."; } }
-  private async Task PublishAnnouncement(AnnouncementRecord item) { announcementNotice = await DataService.SaveAnnouncementAsync(item.Id, item.Title, item.Body, true) ?? "Announcement published."; announcementError = announcementNotice != "Announcement published."; if (!announcementError) await RefreshData(); }
+  private void EditAnnouncement(AnnouncementRecord item) { editingAnnouncementId = item.Id; announcementTitle = item.Title; announcementBody = item.Body; publishAnnouncement = item.IsPublished; announcementNotice = ""; announcementError = false; }
+  private void ResetAnnouncement() { editingAnnouncementId = null; announcementTitle = ""; announcementBody = ""; publishAnnouncement = false; announcementNotice = ""; announcementError = false; }
+  private async Task SaveAnnouncement() { var wasPublished = publishAnnouncement; announcementNotice = await DataService.SaveAnnouncementAsync(editingAnnouncementId, announcementTitle, announcementBody, wasPublished) ?? (wasPublished ? "Announcement published." : "Announcement saved as unpublished."); announcementError = announcementNotice is not ("Announcement published." or "Announcement saved as unpublished."); if (!announcementError) { ResetAnnouncement(); await RefreshData(); announcementNotice = wasPublished ? "Announcement published." : "Announcement saved as unpublished."; } }
+  private async Task ToggleAnnouncementPublished(AnnouncementRecord item) { var publish = !item.IsPublished; announcementNotice = await DataService.SaveAnnouncementAsync(item.Id, item.Title, item.Body, publish) ?? (publish ? "Announcement published." : "Announcement unpublished."); announcementError = announcementNotice is not ("Announcement published." or "Announcement unpublished."); if (!announcementError) await RefreshData(); }
   private async Task DeleteAnnouncement(AnnouncementRecord item) { if (!await JS.InvokeAsync<bool>("confirm", $"Delete ‘{item.Title}’? This cannot be undone.")) return; announcementNotice = await DataService.DeleteAnnouncementAsync(item.Id) ?? "Announcement deleted."; announcementError = announcementNotice != "Announcement deleted."; if (!announcementError) await RefreshData(); }
   private async Task LogOut() { await JS.InvokeVoidAsync("awykenAccountSession.signOut"); await DataService.SignOutAsync(DateOnly.FromDateTime(DateTime.Today)); Nav.NavigateTo("/settings", replace: true); }
 }

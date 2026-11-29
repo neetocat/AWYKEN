@@ -1,0 +1,136 @@
+@page "/settings/delete-account"
+@using AWYKEN.Shared.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using AWYKEN
+@using AWYKEN.Shared
+@using AWYKEN.Shared.Data
+@using AWYKEN.Shared.Layout
+@inject IAwykenDataService Data
+@inject NavigationManager Navigation
+
+<PageTitle>Delete Account - AWYKEN</PageTitle>
+
+<div class="flow-shell settings-screen">
+    <main class="flow-scroll"><div class="flow-content">
+        <header class="flow-header">
+            <button class="back-button" aria-label="Back to settings" @onclick='() => Navigation.NavigateTo("/settings")'>‹</button>
+            <div><h1>Delete Account</h1></div>
+        </header>
+        @if (Deleted)
+        {
+            <section class="account-check-card"><h2>Account deleted</h2><p>Your account and saved personal data have been removed.</p><button class="primary-action" @onclick='() => Navigation.NavigateTo("/settings", replace: true)'>Continue</button></section>
+        }
+        else
+        {
+            <section class="account-check-card">
+                <h2>Request account removal</h2>
+                @if (HasPendingRequest)
+                {
+                    <p>Your request is waiting for an administrator to review it. The uploaded ID image will be removed after the review.</p>
+                }
+                else
+                {
+                    <p>Explain why you want the account removed and attach a photo of an ID so an administrator can verify the request. Use a JPEG, PNG, or WebP image up to 2 MB. The image is deleted after the request is reviewed.</p>
+                    <label class="import-account-field">Reason for removal
+                        <textarea @bind="Reason" maxlength="1000" rows="4" required></textarea>
+                    </label>
+                    <label class="import-account-field">Photo of ID
+                        <InputFile OnChange="SelectIdImage" accept="image/jpeg,image/png,image/webp" />
+                        @if (!string.IsNullOrWhiteSpace(FileName)) { <small>@FileName</small> }
+                    </label>
+                    @if (!string.IsNullOrWhiteSpace(RequestError)) { <p class="import-account-error" role="alert">@RequestError</p> }
+                    <button class="primary-action" disabled="@Working" @onclick="SubmitRequestAsync">@(Working ? "Submitting…" : "Submit removal request")</button>
+                    @if (RequestSubmitted) { <p role="status">Your request has been sent to the admin dashboard.</p> }
+                }
+            </section>
+            <section class="account-check-card">
+                <h2>Delete it yourself</h2>
+                <p>You can also permanently delete your account now by confirming your current password.</p>
+                <label class="import-account-field">Current password
+                    <input type="password" @bind="Password" autocomplete="current-password" required />
+                </label>
+                @if (!string.IsNullOrWhiteSpace(Error)) { <p class="import-account-error" role="alert">@Error</p> }
+                <button class="primary-action" disabled="@Working" @onclick="DeleteAsync">@(Working ? "Deleting…" : "Delete my account now")</button>
+            </section>
+        }
+    </div></main>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync() => HasPendingRequest = await Data.HasPendingAccountRemovalRequestAsync();
+
+    private const long MaxIdImageBytes = 2 * 1024 * 1024;
+    private string Password = "";
+    private string Reason = "";
+    private byte[]? IdImage;
+    private string? IdImageContentType;
+    private string? FileName;
+    private string? Error;
+    private string? RequestError;
+    private bool Working;
+    private bool Deleted;
+    private bool HasPendingRequest;
+    private bool RequestSubmitted;
+
+    private async Task SelectIdImage(InputFileChangeEventArgs args)
+    {
+        RequestError = null;
+        var file = args.File;
+        if (file.Size is <= 0 or > MaxIdImageBytes || file.ContentType is not ("image/jpeg" or "image/png" or "image/webp"))
+        {
+            IdImage = null;
+            FileName = null;
+            RequestError = "Choose a JPEG, PNG, or WebP image no larger than 2 MB.";
+            return;
+        }
+        try
+        {
+            await using var stream = file.OpenReadStream(MaxIdImageBytes);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            IdImage = memory.ToArray();
+            IdImageContentType = file.ContentType;
+            FileName = file.Name;
+        }
+        catch
+        {
+            IdImage = null;
+            FileName = null;
+            RequestError = "We couldn't read that image. Please choose it again.";
+        }
+    }
+
+    private async Task SubmitRequestAsync()
+    {
+        RequestError = null;
+        if (string.IsNullOrWhiteSpace(Reason) || IdImage is null || IdImageContentType is null)
+        {
+            RequestError = "Enter your reason and attach a valid ID image.";
+            return;
+        }
+        Working = true;
+        try
+        {
+            RequestError = await Data.SubmitAccountRemovalRequestAsync(Reason, IdImage, IdImageContentType);
+            RequestSubmitted = RequestError is null;
+            HasPendingRequest = RequestSubmitted;
+            if (RequestSubmitted) { Reason = ""; IdImage = null; FileName = null; }
+        }
+        catch { RequestError = "We couldn't submit your request. Please try again."; }
+        finally { Working = false; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        Error = null;
+        Working = true;
+        try
+        {
+            Error = await Data.DeleteMyAccountAsync(Password);
+            Deleted = Error is null;
+            Password = "";
+        }
+        catch { Error = "We couldn't delete your account. Please try again."; }
+        finally { Working = false; }
+    }
+}

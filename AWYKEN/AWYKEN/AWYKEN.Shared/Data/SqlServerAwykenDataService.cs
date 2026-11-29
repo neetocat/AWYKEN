@@ -340,6 +340,134 @@ public sealed class SqlServerAwykenDataService(
         return null;
     }
 
+    public async Task<string?> DeleteMyAccountAsync(string currentPassword, CancellationToken cancellationToken = default)
+    {
+        if (!IsAuthenticated)
+            return "Sign in to delete your account.";
+        if (string.IsNullOrWhiteSpace(currentPassword))
+            return "Enter your password to confirm account deletion.";
+
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var profile = await db.Profiles.SingleOrDefaultAsync(item => item.Id == profileId && item.Email != null, cancellationToken);
+        if (profile?.PasswordHash is null || !await Task.Run(() => LocalPasswordHasher.Verify(currentPassword, profile.PasswordHash), cancellationToken))
+            return "Your password is incorrect.";
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Courses.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+        await db.StudentIncentives.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+        await db.SubjectTeacherAccess.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+        await db.Schedule.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+        await db.AccountRemovalRequests.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+        await db.Profiles.Where(item => item.Id == profileId).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        accountSession.SignOut();
+        await RefreshAsync(DateOnly.FromDateTime(DateTime.Today), cancellationToken);
+        return null;
+    }
+
+    public async Task<string?> SubmitAccountRemovalRequestAsync(string reason, byte[] idImage, string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsAuthenticated) return "Sign in to request account removal.";
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 1000)
+            return "Enter a reason of 1,000 characters or fewer.";
+        if (idImage is null || idImage.Length == 0 || idImage.Length > 2 * 1024 * 1024 || !IsSupportedIdImage(idImage, contentType))
+            return "Attach a valid JPEG, PNG, or WebP image no larger than 2 MB.";
+
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        var profile = await db.Profiles.SingleOrDefaultAsync(item => item.Id == profileId && item.Email != null, cancellationToken);
+        if (profile?.Email is null) return "A signed-in account with an email is required.";
+        if (await db.AccountRemovalRequests.AnyAsync(item => item.ProfileId == profileId && item.Status == "Pending", cancellationToken))
+            return "You already have a pending account removal request.";
+
+        db.AccountRemovalRequests.Add(new AccountRemovalRequestRecord
+        {
+            ProfileId = profileId,
+            Email = profile.Email,
+            Reason = reason.Trim(),
+            IdImage = idImage,
+            IdImageContentType = contentType,
+            Status = "Pending",
+            RequestedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        return null;
+    }
+
+    public async Task<bool> HasPendingAccountRemovalRequestAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsAuthenticated) return false;
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
+        return await db.AccountRemovalRequests.AnyAsync(item => item.ProfileId == profileId && item.Status == "Pending", cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AccountRemovalRequestSummary>> GetAccountRemovalRequestsAsync(CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await RequireAdminAsync(db, cancellationToken);
+        var pending = await db.AccountRemovalRequests.AsNoTracking()
+            .Where(item => item.Status == "Pending")
+            .OrderBy(item => item.RequestedAtUtc)
+            .ToListAsync(cancellationToken);
+        return pending.Select(item => new AccountRemovalRequestSummary(item.Id, item.ProfileId, item.Email, item.Reason,
+            item.IdImage is null ? "" : $"data:{item.IdImageContentType};base64,{Convert.ToBase64String(item.IdImage)}",
+            item.Status, item.RequestedAtUtc)).ToList();
+    }
+
+    public async Task<string?> ReviewAccountRemovalRequestAsync(int requestId, bool approve, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var admin = await RequireAdminAsync(db, cancellationToken);
+        var request = await db.AccountRemovalRequests.SingleOrDefaultAsync(item => item.Id == requestId && item.Status == "Pending", cancellationToken);
+        if (request is null) return "That request is no longer pending.";
+        if (admin.Id == request.ProfileId) return "You cannot review your own removal request.";
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var targetEmail = request.Email;
+        var targetProfileId = request.ProfileId;
+        request.Status = approve ? "Approved" : "Rejected";
+        request.ReviewedAtUtc = DateTime.UtcNow;
+        request.ReviewedByProfileId = admin.Id;
+        request.IdImage = null;
+        request.IdImageContentType = null;
+        db.AdminActivityLogs.Add(new AdminActivityLogRecord
+        {
+            ActorProfileId = admin.Id, ActorEmail = admin.Email!,
+            Action = approve ? "Account removal approved" : "Account removal rejected",
+            TargetProfileId = targetProfileId, TargetEmail = targetEmail, OccurredAtUtc = DateTime.UtcNow
+        });
+        if (approve)
+        {
+            await db.Courses.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+            await db.StudentIncentives.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+            await db.SubjectTeacherAccess.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+            await db.AccountRemovalRequests.Where(item => item.ProfileId == targetProfileId && item.Id != requestId)
+                .ExecuteDeleteAsync(cancellationToken);
+            await db.Schedule.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+            await db.Profiles.Where(item => item.Id == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return null;
+    }
+
+    private static bool IsSupportedIdImage(byte[] image, string contentType) => contentType switch
+    {
+        "image/jpeg" => image.Length >= 3 && image[0] == 0xFF && image[1] == 0xD8 && image[2] == 0xFF,
+        "image/png" => image.Length >= 8 && image.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+        "image/webp" => image.Length >= 12 && System.Text.Encoding.ASCII.GetString(image, 0, 4) == "RIFF" && System.Text.Encoding.ASCII.GetString(image, 8, 4) == "WEBP",
+        _ => false
+    };
+
     public async Task<bool> IsAdminAsync(CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);

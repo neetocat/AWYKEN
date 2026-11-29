@@ -23,10 +23,21 @@ public sealed class AwykenDbContext(DbContextOptions<AwykenDbContext> options)
     public DbSet<SubjectRecord> Subjects => Set<SubjectRecord>();
     public DbSet<ClassOfferingRecord> ClassOfferings => Set<ClassOfferingRecord>();
     public DbSet<AnnouncementRecord> Announcements => Set<AnnouncementRecord>();
+    public DbSet<AccountRemovalRequestRecord> AccountRemovalRequests => Set<AccountRemovalRequestRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<AccountRemovalRequestRecord>(entity =>
+        {
+            entity.ToTable("AccountRemovalRequests");
+            entity.Property(item => item.Email).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Reason).HasMaxLength(1000).IsRequired();
+            entity.Property(item => item.IdImageContentType).HasMaxLength(30);
+            entity.Property(item => item.Status).HasMaxLength(20).HasDefaultValue("Pending").IsRequired();
+            entity.HasIndex(item => new { item.Status, item.RequestedAtUtc });
+        });
 
         modelBuilder.Entity<UserProfileRecord>(entity =>
         {
