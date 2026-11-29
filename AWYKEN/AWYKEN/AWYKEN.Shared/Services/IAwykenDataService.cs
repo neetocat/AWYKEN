@@ -10,7 +10,7 @@ public interface IAwykenDataService
 {
     bool IsAuthenticated { get; }
     Task InitializeAsync(CancellationToken cancellationToken = default);
-    Task<string?> SignUpAsync(string displayName, string email, string password, CancellationToken cancellationToken = default);
+    Task<string?> SignUpAsync(string displayName, string email, string password, bool consentGiven, CancellationToken cancellationToken = default);
     Task<string?> SignInAsync(string email, string password, CancellationToken cancellationToken = default);
     Task<string?> ChangePasswordAsync(string currentPassword, string newPassword, string confirmation,
         CancellationToken cancellationToken = default);
