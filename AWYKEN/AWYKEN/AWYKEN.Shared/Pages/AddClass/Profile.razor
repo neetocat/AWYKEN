@@ -32,7 +32,7 @@
         <section class="profile-hero">
             <div class="profile-hero-avatar">@ProfileInitials</div>
             <h2>@DisplayName</h2>
-            <p>@Email</p>
+            <p>@AccountEmail</p>
             <div class="profile-stats">
                 <div><strong>@State.Schedule.Count</strong><span>Classes saved</span></div>
                 <div><strong>1.0.0</strong><span>App version</span></div>
@@ -90,7 +90,7 @@
         {
             <ProfileGroup Title="Personal information">
                 <ProfileRow Icon="person" Label="Full name" Value="@DisplayName" />
-                <ProfileRow Icon="mail" Label="School email" Value="@Email" />
+                <ProfileRow Icon="mail" Label="School email" Value="@SchoolEmail" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Email)" />
                 <ProfileRow Icon="pin" Label="Address" Value="@Show(Student.Address, "[Add address]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Address)" />
                 <ProfileRow Icon="person" Label="Guardian" Value="@Show(Student.Guardian, "[Add guardian]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Guardian)" />
                 <ProfileRow Icon="person" Label="Gender" Value="@Show(Student.Gender, "[Add gender]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Gender)" />
@@ -113,6 +113,7 @@
         }
 
         <ProfileGroup Title="Account &amp; security">
+            <ProfileRow Icon="mail" Label="Account email" Value="@AccountEmail" />
             <button type="button" class="profile-security-action" @onclick="OpenPasswordDialog">
                 <ProfileRow Icon="lock" Label="Change password" Value="Update your account password" IsAction="true" />
             </button>
@@ -192,8 +193,10 @@
     private string HomeAddressInput = "";
     private string SchoolAddressInput = "";
     private string DisplayName => Student.FullName ?? State.User.DisplayName;
-    private string Email => !string.IsNullOrWhiteSpace(Student.Email) ? Student.Email
-        : string.IsNullOrWhiteSpace(State.User.Email) ? "No email saved" : State.User.Email;
+    private string AccountEmail => string.IsNullOrWhiteSpace(State.User.Email)
+        ? "No email saved" : State.User.Email;
+    private string SchoolEmail => string.IsNullOrWhiteSpace(Student.Email)
+        ? "No school email saved" : Student.Email;
     private string HomeLocation => string.IsNullOrWhiteSpace(State.CommuteLocations.HomeAddress)
         ? "Not set · tap Edit to add" : State.CommuteLocations.HomeAddress;
     private string Campus => string.IsNullOrWhiteSpace(State.CommuteLocations.SchoolAddress)

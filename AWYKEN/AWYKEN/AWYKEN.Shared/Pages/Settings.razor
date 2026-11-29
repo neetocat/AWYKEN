@@ -41,7 +41,7 @@
                 <div class="avatar">@ProfileInitials</div>
 
                 <div class="profile-copy">
-                    <h2>@(State.Student.FullName ?? State.User.DisplayName)</h2>
+                    <h2>@ProfileDisplayName</h2>
                     <p>
                         @(string.IsNullOrWhiteSpace(State.User.Email)
                             ? "No email saved"
@@ -59,7 +59,7 @@
                             aria-label="Log in or sign up"
                             @onclick="OpenLoginCard"
                             @onclick:stopPropagation="true">
-                        Sign in
+                        Sign In
                     </button>
                 }
             </section>
@@ -351,7 +351,7 @@
             <button class="account-modal-close"
                     aria-label="Close"
                     @onclick="CloseTimeFormat">
-                ×
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
 
             <h2 id="time-format-title">Time format</h2>
@@ -409,7 +409,7 @@
             <button class="account-modal-close"
                     aria-label="Close"
                     @onclick="CloseAccountCard">
-                ×
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
 
             <h2 id="account-card-title">Your @AppName account</h2>
@@ -771,6 +771,13 @@
                     .Split(' ', StringSplitOptions.RemoveEmptyEntries)
                     .Take(2)
                     .Select(part => char.ToUpperInvariant(part[0])));
+
+    private string ProfileDisplayName =>
+        !string.IsNullOrWhiteSpace(State.Student.FullName)
+            ? State.Student.FullName
+            : !string.IsNullOrWhiteSpace(State.User.DisplayName)
+                ? State.User.DisplayName
+                : "Guest";
 
     private void OpenAccountCard()
     {

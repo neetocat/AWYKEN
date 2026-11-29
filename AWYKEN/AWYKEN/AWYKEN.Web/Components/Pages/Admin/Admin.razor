@@ -49,14 +49,14 @@
     <div class="announcement-management-view">
      <section class="feature-card announcement-management">
       <div class="card-heading">
-<<<<<<< HEAD
+
        <div><h2>@(editingAnnouncementId is null ? "Create an announcement" : "Edit announcement")</h2><p>Publish an update to every user’s home page.</p></div>
        <span class="live-dot">@announcements.Count MESSAGES</span>
-=======
+
        <div><h2>@(editingAnnouncementId is null ? "Create an announcement" : "Edit announcement")</h2><p>Save a draft or publish an update to every user’s home page.</p></div>
        <span class="coming-tag">@announcements.Count MESSAGES</span>
->>>>>>> origin/cian-add-class-cor-import
-      </div>
+
+      </div>`
       @if (!string.IsNullOrWhiteSpace(announcementNotice))
       {
        <p class="admin-notice @(announcementError ? "announcement-error" : "")" role="status">@announcementNotice</p>
@@ -137,7 +137,7 @@
 
 @code {
  private sealed record MenuItem(string Key, string Label, string Icon);
- private static readonly MenuItem[] Navigation = [new("Dashboard", "Dashboard", "⌂"), new("Student Management", "Student Management", "♧"), new("Academic Management", "Academic Management", "▤"), new("School Calendar", "School Calendar", "▦"), new("Announcements", "Announcements", "🔔")];
+ private static readonly MenuItem[] Navigation = [new("Dashboard", "Dashboard", "⌂"), new("Student Management", "Student Management", "♧"), new("Academic Management", "Academic Management", "▤"), new("School Calendar", "School Calendar", "▦"), new("Announcements", "Announcements", "▱")];
   private string activeSection = "Dashboard", searchText = "", accountSearch = "";
  private bool loading = true;
  private string? loadError;

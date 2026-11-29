@@ -240,6 +240,19 @@
             return;
         }
 
+        // A COR must belong to the signed-in student. Accept it when either
+        // the full name or student number matches the account's saved details.
+        var currentStudent = State.Student;
+        var importedStudent = result.Profile;
+        var nameMatches = IdentityValuesMatch(importedStudent?.FullName, currentStudent.FullName)
+            || IdentityValuesMatch(importedStudent?.FullName, State.User.DisplayName);
+        var studentNumberMatches = IdentityValuesMatch(importedStudent?.StudentNumber, currentStudent.StudentNumber);
+        if (!nameMatches && !studentNumberMatches)
+        {
+            status = "This COR does not match your account. The student name or student number must match your saved profile.";
+            return;
+        }
+
         try
         {
             // Keep the COR parsing and preview behavior intact, then attach the COR profile
@@ -261,5 +274,20 @@
             status = "The COR could not be imported. Please try again or enter your classes manually.";
         }
     }
+    private static bool IdentityValuesMatch(string? importedValue, string? savedValue)
+    {
+        if (string.IsNullOrWhiteSpace(importedValue) || string.IsNullOrWhiteSpace(savedValue))
+            return false;
+
+        static string Normalize(string value) => new(value
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToUpperInvariant)
+            .ToArray());
+
+        var importedIdentity = Normalize(importedValue);
+        return importedIdentity.Length > 0
+            && importedIdentity == Normalize(savedValue);
+    }
+
     private void EnterManually() => Navigation.NavigateTo("/add-class");
 }
