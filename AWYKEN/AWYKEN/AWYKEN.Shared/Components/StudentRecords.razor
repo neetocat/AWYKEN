@@ -45,9 +45,9 @@
                                 <form class="student-record-form" @onsubmit="CreateTeacherPinAsync" @onsubmit:preventDefault="true">
                                     <p class="student-record-notice">Create a four-digit teacher password for this subject.</p>
                                     <label class="student-record-label" for="new-teacher-pin">Create password</label>
-                                    <input id="new-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
+                                    <span class="student-pin-input-wrap"><input id="new-teacher-pin" type="@(ShowCreatePin ? "text" : "password")" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit code" value="@TeacherPinInput" @oninput="OnTeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" /><button type="button" class="student-pin-toggle" aria-label="@(ShowCreatePin ? "Hide password" : "Show password")" aria-pressed="@ShowCreatePin" @onclick="() => ShowCreatePin = !ShowCreatePin">@(ShowCreatePin ? "Hide" : "Show")</button></span>
                                     <label class="student-record-label" for="confirm-teacher-pin">Confirm password</label>
-                                    <input id="confirm-teacher-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="Enter it again" @bind="TeacherPinConfirmation" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
+                                    <span class="student-pin-input-wrap"><input id="confirm-teacher-pin" type="@(ShowConfirmPin ? "text" : "password")" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="Enter it again" value="@TeacherPinConfirmation" @oninput="OnTeacherPinConfirmationInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" /><button type="button" class="student-pin-toggle" aria-label="@(ShowConfirmPin ? "Hide password" : "Show password")" aria-pressed="@ShowConfirmPin" @onclick="() => ShowConfirmPin = !ShowConfirmPin">@(ShowConfirmPin ? "Hide" : "Show")</button></span>
                                     <button type="submit" class="cor-empty__action" disabled="@IsSaving">@(IsSaving ? "Saving…" : "Save teacher password")</button>
                                     @if (!string.IsNullOrWhiteSpace(TeacherMessage)) { <p class="student-record-notice" role="alert">@TeacherMessage</p> }
                                 </form>
@@ -57,8 +57,8 @@
                                 <form class="student-record-form" @onsubmit="UnlockTeacherAsync" @onsubmit:preventDefault="true">
                                     <label class="student-record-label" for="teacher-pin">Teacher password</label>
                                     <div class="student-record-inline-form">
-                                        <input id="teacher-pin" inputmode="numeric" autocomplete="off" maxlength="4"
-                                               type="password" pattern="[0-9]{4}" placeholder="4-digit code" @bind="TeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" />
+                                        <span class="student-pin-input-wrap"><input id="teacher-pin" inputmode="numeric" autocomplete="off" maxlength="4"
+                                               type="@(ShowEnterPin ? "text" : "password")" pattern="[0-9]{4}" placeholder="4-digit code" value="@TeacherPinInput" @oninput="OnTeacherPinInput" @oncopy="BlockClipboard" @oncopy:preventDefault="true" @oncut="BlockClipboard" @oncut:preventDefault="true" @onpaste="BlockClipboard" @onpaste:preventDefault="true" /><button type="button" class="student-pin-toggle" aria-label="@(ShowEnterPin ? "Hide password" : "Show password")" aria-pressed="@ShowEnterPin" @onclick="() => ShowEnterPin = !ShowEnterPin">@(ShowEnterPin ? "Hide" : "Show")</button></span>
                                         <button type="submit" class="cor-empty__action">Unlock</button>
                                     </div>
                                     @if (!string.IsNullOrWhiteSpace(TeacherMessage)) { <p class="student-record-notice" role="alert">@TeacherMessage</p> }
@@ -110,6 +110,9 @@
     private bool TeacherUnlocked { get; set; }
     private bool IsSaving { get; set; }
     private bool HasTeacherPin { get; set; }
+    private bool ShowCreatePin { get; set; }
+    private bool ShowConfirmPin { get; set; }
+    private bool ShowEnterPin { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -196,6 +199,29 @@
         TeacherPinInput = "";
         TeacherPinConfirmation = "";
         AuthorizedTeacherPin = "";
+    }
+
+    private void OnTeacherPinInput(ChangeEventArgs args)
+    {
+        TeacherPinInput = NormalizePin(args.Value?.ToString());
+    }
+
+    private void OnTeacherPinConfirmationInput(ChangeEventArgs args)
+    {
+        TeacherPinConfirmation = NormalizePin(args.Value?.ToString());
+    }
+
+    private static string NormalizePin(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+
+        var digits = new System.Text.StringBuilder(4);
+        foreach (var character in value)
+        {
+            if (digits.Length == 4) break;
+            if (character >= '0' && character <= '9') digits.Append(character);
+        }
+        return digits.ToString();
     }
 
     private static void BlockClipboard(Microsoft.AspNetCore.Components.Web.ClipboardEventArgs _) { }
