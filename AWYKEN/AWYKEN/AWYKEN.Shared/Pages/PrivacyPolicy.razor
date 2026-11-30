@@ -1,0 +1,84 @@
+@page "/settings/privacy-policy"
+@inject NavigationManager Navigation
+
+<PageTitle>Privacy Policy - AWYKEN</PageTitle>
+
+<main class="privacy-policy-page">
+    <div class="privacy-policy-content">
+        <button class="privacy-back" aria-label="Back to settings" @onclick="GoBack">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg>
+        </button>
+
+        <div class="privacy-hero-art" aria-hidden="true">
+            <div class="privacy-paper"><span></span><span></span></div>
+            <div class="privacy-shield">
+                <svg viewBox="0 0 100 112"><path class="shield-shape" d="M50 5 88 20v30c0 27-16 45-38 57C28 95 12 77 12 50V20L50 5Z"/><path class="shield-lock" d="M37 49v-8a13 13 0 0 1 26 0v8m-29 0h32v27H34z"/><circle class="shield-keyhole" cx="50" cy="61" r="3"/><path class="shield-keyhole" d="M50 64v5"/></svg>
+            </div>
+        </div>
+
+        <header class="privacy-header">
+            <h1>Privacy Policy</h1>
+            <p class="privacy-date">Last updated: Nov 29, 2026</p>
+        </header>
+
+        <div class="privacy-intro">
+            <p>Welcome to AWYKEN. We value your privacy and are committed to protecting the personal information you share when using our application. This Privacy Policy explains how we collect, use, share and otherwise process your personal information. If you don’t agree with this policy, you should not use this platform.</p>
+            <p>Respecting your privacy and safeguarding your information are essential to keeping you safe online. Because of this, we prioritize protecting your information, handling it responsibly, and giving you control over every product we create. Whether you're using its application features such as manage your class, or get directions, our teams work hard every day to make them safe.</p>
+        </div>
+
+        <section class="privacy-section">
+            <h2><span>1</span>What Information We Collect</h2>
+            <div class="privacy-section-body">
+                <p>Depending on the features you use, we may collect:</p>
+                <ul>
+                    <li><strong>Account information.</strong> You give us your information when you register on the app, including your username, password, date of birth (where applicable), school email address, phone number, and location.</li>
+                    <li><strong>Location information.</strong> We collect and use your location information to provide more accurate commute services, route recommendations, and travel estimation. Your location may be accessed when using features that require it to confirm your current location and help you find more convenient ways to go to your destinations.</li>
+                    <li><strong>Saved destinations.</strong> We may store the records of your past journey activities and destinations you visited. This allows you to manage your preferred locations without having to find them every time you use the app.</li>
+                    <li><strong>Commute history.</strong> We store your records on your previous commuting activities and experiences, including the routes and destinations you’ve accessed. This allows you to check and review all your previous destination history.</li>
+                    <li><strong>Application usage information.</strong> We may collect information about how you interact with and use the application to identify areas for improvement and enhance your overall experience.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="privacy-section">
+            <h2><span>2</span>How We Use Your Information</h2>
+            <div class="privacy-section-body">
+                <p>We use collected information to:</p>
+                <ul>
+                    <li><strong>Provide navigation and commuting features.</strong> We use your information to provide route suggestions and recommendations and other features that help you find more suitable plans and routes for a better experience.</li>
+                    <li><strong>Maintain application security.</strong> We use relevant information to help protect user accounts, detect unusual activities, prevent unauthorized access, and maintain the security of the application.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="privacy-section">
+            <h2><span>3</span>Data Protection</h2>
+            <div class="privacy-section-body">
+                <p><strong>Your name &amp; email address help sync your data.</strong> To store your preferences, class enrollments, class comments, and assignment submissions, and to help you sign in, we save your name and email address.</p>
+                <p><strong>Use your information to create &amp; manage your account.</strong> To create a new user account, we collect your name and phone number. When you manage your user account, you can choose to provide your physical address, personal information, and upload your COR.</p>
+            </div>
+        </section>
+
+        <section class="privacy-section">
+            <h2><span>4</span>Data Sharing</h2>
+            <div class="privacy-section-body">
+                <p>Information may be processed by third-party services that support AWYKEN's features, such as mapping and routing providers. It may also collect the user's name, email address, username, and other required information when creating or logging in to your account. This information may be used for managing your account, verifying your identity, and providing access to the application's features.</p>
+                <p>The application may also share necessary information with trusted third-party services that help operate and maintain the application. Personal information will not be sold to third parties, and sharing is restricted to legitimate purposes and handled with care, in accordance with applicable data privacy laws.</p>
+            </div>
+        </section>
+
+        <section class="privacy-section">
+            <h2><span>5</span>Your Rights</h2>
+            <div class="privacy-section-body">
+                <p>You may request access, correction, or deletion of your personal information, subject to applicable laws. You can access and edit most of your information by signing in to AWYKEN. You can delete the User Content you uploaded, and ask how your information is collected, used, and shared. AWYKEN respects your decisions regarding your personal information and is committed to handling it responsibly and in accordance with data privacy laws, including the Philippine Data Privacy Act of 2012.</p>
+            </div>
+        </section>
+    </div>
+</main>
+
+@code {
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/settings");
+    }
+}
