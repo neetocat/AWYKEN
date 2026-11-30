@@ -1,0 +1,63 @@
+@page "/settings/terms-of-use"
+@inject NavigationManager Navigation
+
+<PageTitle>Terms of Use - AWYKEN</PageTitle>
+
+<main class="terms-page">
+    <div class="terms-content">
+        <button class="terms-back" aria-label="Back to settings" @onclick='() => Navigation.NavigateTo("/settings")'>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg>
+        </button>
+
+        <div class="terms-hero-art" aria-hidden="true">
+            <div class="terms-paper"><span></span><span></span></div>
+            <div class="terms-shield">
+                <svg viewBox="0 0 100 112"><path class="terms-shield-shape" d="M50 5 88 20v30c0 27-16 45-38 57C28 95 12 77 12 50V20L50 5Z"/><path class="terms-lock" d="M37 49v-8a13 13 0 0 1 26 0v8m-29 0h32v27H34z"/><circle class="terms-keyhole" cx="50" cy="61" r="3"/><path class="terms-keyhole" d="M50 64v5"/></svg>
+            </div>
+        </div>
+
+        <header class="terms-header">
+            <h1>Terms of Use</h1>
+            <p class="terms-date">Effective date: November 29, 2026</p>
+        </header>
+
+        <p class="terms-intro">These Terms of Use (“Terms”) apply to your access to and use of AWYKEN, including its mobile application, website, and related services (collectively, the “Service”). By using the Service, you agree to these Terms. If you do not agree, do not use the Service.</p>
+
+        <section class="terms-section">
+            <span class="terms-number">1</span><div class="terms-section-copy"><h2>About AWYKEN</h2><p>AWYKEN is a student-focused tool designed to help users organize class schedules, manage commute time, plan routes, and access related travel information. Features may vary by platform, location, or version of the Service.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">2</span><div class="terms-section-copy"><h2>Eligibility and Accounts</h2><p>You must provide accurate information when creating or maintaining an account and keep your sign-in details secure. You are responsible for activity carried out through your account. Notify us promptly if you believe your account has been accessed without your permission.</p><p>If you use AWYKEN on behalf of another person or organization, you confirm that you are authorized to accept these Terms on their behalf.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">3</span><div class="terms-section-copy"><h2>User Responsibilities</h2><p>You agree to:</p><ul><li>Use the Service lawfully and responsibly.</li><li>Keep information you submit reasonably accurate and up to date.</li><li>Use AWYKEN in a way that does not interfere with the Service or other users.</li><li>Avoid attempting to gain unauthorized access to accounts, systems, or data.</li><li>Follow applicable traffic, transport, and personal safety rules.</li></ul><p>You must not use the Service to upload or share unlawful, harmful, deceptive, or infringing material.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">4</span><div class="terms-section-copy"><h2>Schedules, Routes, and Travel Information</h2><p>Class schedules, route suggestions, distances, travel times, and other information in AWYKEN are provided for general informational and planning purposes. They may be incomplete, delayed, or inaccurate.</p><p>Actual travel conditions can change due to traffic, service disruptions, road closures, weather, construction, or other circumstances. Check relevant information with your school, transport provider, or local authorities, and use your own judgment when traveling. AWYKEN is not an emergency service and should not be relied on for urgent assistance.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">5</span><div class="terms-section-copy"><h2>Third-Party Services and Information</h2><p>Some features may depend on third-party services, data, or links. Those services are operated by others and may have their own terms and privacy practices. AWYKEN does not control and cannot guarantee their availability, accuracy, or content.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">6</span><div class="terms-section-copy"><h2>Your Content and Information</h2><p>You retain rights to information and materials you submit to AWYKEN. You give us permission to use, host, process, and display that content as reasonably necessary to operate, maintain, and improve the Service.</p><p>Do not submit information you do not have the right to provide. How we collect and use personal information is explained in the AWYKEN Privacy Policy.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">7</span><div class="terms-section-copy"><h2>Service Availability and Changes</h2><p>We may add, change, suspend, or discontinue features, or temporarily restrict access for maintenance, security, or operational reasons. We will make reasonable efforts to keep the Service available, but we do not guarantee uninterrupted access.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">8</span><div class="terms-section-copy"><h2>Intellectual Property</h2><p>The Service, including its software, design, branding, and original content, belongs to AWYKEN or its licensors and is protected by applicable intellectual property laws. These Terms allow you to use the Service for personal, non-commercial purposes. They do not transfer ownership of the Service to you.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">9</span><div class="terms-section-copy"><h2>Disclaimer</h2><p>To the extent permitted by applicable law, the Service is provided “as is” and “as available.” We do not guarantee that it will always be available, error-free, or suitable for every purpose. Nothing in these Terms excludes rights or protections that cannot legally be excluded.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">10</span><div class="terms-section-copy"><h2>Limitation of Liability</h2><p>To the extent permitted by applicable law, AWYKEN will not be liable for indirect or consequential loss arising from your use of, or inability to use, the Service, including relying on schedule, route, or travel information. These Terms do not limit liability where applicable law does not allow that limitation.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">11</span><div class="terms-section-copy"><h2>Suspension or Termination</h2><p>You may stop using AWYKEN at any time. We may suspend or end access if we reasonably believe you have violated these Terms, created a security risk, or used the Service unlawfully. Where appropriate, we will provide notice and an opportunity to address the issue.</p></div>
+        </section>
+        <section class="terms-section">
+            <span class="terms-number">12</span><div class="terms-section-copy"><h2>Changes to These Terms</h2><p>We may revise these Terms as the Service changes or when necessary. We will make the updated Terms available through the Service and update the effective date above. Your continued use after the updated Terms take effect means you accept them. If you do not agree, stop using the Service.</p></div>
+        </section>
+    </div>
+</main>
