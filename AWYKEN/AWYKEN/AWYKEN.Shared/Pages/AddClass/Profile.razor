@@ -49,7 +49,8 @@
             <form class="profile-edit-form" @onsubmit="SaveProfile" @onsubmit:preventDefault="true">
                 <ProfileGroup Title="Personal information">
                     <label class="profile-edit-field">Full name<input @bind="FullNameInput" autocomplete="name" maxlength="150" required /></label>
-                    <label class="profile-edit-field">School email<input type="email" @bind="EmailInput" autocomplete="email" maxlength="200" /></label>
+                    <label class="profile-edit-field">Account email<input type="email" value="@State.User.Email" autocomplete="email" readonly /></label>
+                    <label class="profile-edit-field">Email Address<input type="email" @bind="EmailInput" autocomplete="off" maxlength="200" /></label>
                     <label class="profile-edit-field">Address<input @bind="AddressInput" autocomplete="street-address" maxlength="300" /></label>
                     <label class="profile-edit-field">Guardian<input @bind="GuardianInput" maxlength="150" /></label>
                     <label class="profile-edit-field">Gender<input @bind="GenderInput" maxlength="40" /></label>
@@ -90,7 +91,7 @@
         {
             <ProfileGroup Title="Personal information">
                 <ProfileRow Icon="person" Label="Full name" Value="@DisplayName" />
-                <ProfileRow Icon="mail" Label="School email" Value="@SchoolEmail" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Email)" />
+                <ProfileRow Icon="mail" Label="Email Address" Value="@SchoolEmail" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Email)" />
                 <ProfileRow Icon="pin" Label="Address" Value="@Show(Student.Address, "[Add address]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Address)" />
                 <ProfileRow Icon="person" Label="Guardian" Value="@Show(Student.Guardian, "[Add guardian]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Guardian)" />
                 <ProfileRow Icon="person" Label="Gender" Value="@Show(Student.Gender, "[Add gender]")" IsPlaceholder="@string.IsNullOrWhiteSpace(Student.Gender)" />

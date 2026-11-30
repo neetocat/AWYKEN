@@ -856,7 +856,8 @@
             DateOnly.FromDateTime(DateTime.Today));
 
         ShowLogoutPrompt = false;
-        message = "You have been logged out.";
+        Navigation.NavigateTo("/", replace: true);
+        // message = "You have been logged out.";
     }
 
     // LOGIN AND SIGNUP

@@ -142,8 +142,19 @@
                 }
             }
             if (Error is null)
-                Navigation.NavigateTo("/home", replace: true);
+            {
+                if (string.Equals(FormFactor.GetFormFactor(), "Web", StringComparison.OrdinalIgnoreCase)
+                    && await Data.IsAdminAsync())
+                {
+                    Navigation.NavigateTo("/admin", replace: true);
+                }
+                else
+                {
+                    Navigation.NavigateTo("/home", replace: true);
+                }
+            }
         }
+
         catch
         {
             Error = "We couldn't complete that account action. Please try again.";

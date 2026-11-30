@@ -22,3 +22,8 @@
 .student-legacy-note{padding:0 2px;line-height:1.5}
 @media(max-width:1050px){.student-tools{flex-wrap:wrap}.student-search{max-width:none;flex-basis:100%}.student-management .table-wrap{border-radius:10px}.student-management .student-edit-row>td>form,.student-management .account-access-tools{margin-left:10px;margin-right:10px}}
 @media(max-width:650px){.student-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.student-admin-heading{align-items:flex-start}.profile-editor-heading{flex-direction:column}.student-management .student-edit-row>td>form{padding:14px}.profile-editor-footer{align-items:flex-start;gap:10px;flex-direction:column}.account-access-tools{align-items:flex-start;flex-wrap:wrap}.account-access-tools>span{width:100%}.student-management .account-access-tools div{flex-wrap:wrap}.student-management .account-access-tools button{flex:1}.student-legacy-note{font-size:10px}}
+
+/* Match the profile identity treatment used by the dashboard and admin list. */
+.student-management .activity-avatar{width:34px;height:34px;border-radius:11px;background:#eef0f8;color:#414b85;font-size:13px;font-weight:700;box-shadow:none}
+.student-management .student-name strong{color:#171a30;font-size:12px;font-weight:700}
+.student-management .student-name small{color:#697492;font-size:11px}

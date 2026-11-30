@@ -262,6 +262,8 @@
             State.SetImportPreview(result.Classes, result.Profile);
             if (result.Profile is not null)
             {
+                // SaveImportedProfileAsync deliberately ignores the COR email so
+                // neither saved account nor student email is replaced by OCR data.
                 Logger.LogInformation("Saving imported COR profile for {FileName}.", file.Name);
                 await Data.SaveImportedProfileAsync(result.Profile, DateOnly.FromDateTime(DateTime.Today));
             }

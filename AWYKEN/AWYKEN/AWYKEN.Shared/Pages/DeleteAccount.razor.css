@@ -1,0 +1,142 @@
+.delete-account-page {
+    min-height: 100dvh;
+    height: auto;
+    background: #f3f6fb;
+    color: #080d3d;
+}
+
+.delete-account-page .flow-scroll {
+    overflow-y: auto;
+}
+
+.delete-account-page .flow-content {
+    max-width: 760px;
+    padding: max(12px, env(safe-area-inset-top)) 22px 40px;
+}
+
+.delete-account-page .flow-header {
+    min-height: 48px;
+    padding: 4px 0 10px;
+    gap: 10px;
+}
+
+.delete-account-page .flow-header h1 {
+    color: #080d3d;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.delete-account-page .back-button {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+}
+
+.delete-account-page .delete-account-card {
+    max-width: none;
+    margin: 5px 0 14px;
+    padding: 23px 24px 20px;
+    border: 1px solid #dce2ec;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 27 61 / 3%);
+}
+
+.delete-account-page .delete-account-card h2 {
+    margin: 0 0 16px;
+    color: #111;
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -.3px;
+}
+
+.delete-account-page .delete-account-card > p {
+    margin: 0 0 17px;
+    color: #242631;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.delete-account-page .import-account-field {
+    gap: 7px;
+    margin: 15px 0;
+    color: #313544;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.delete-account-page .import-account-field input:not([type="file"]),
+.delete-account-page .import-account-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #dce0e8;
+    border-radius: 12px;
+    background: #fff;
+    color: #171a26;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.delete-account-page .import-account-field input:not([type="file"]) {
+    min-height: 42px;
+    padding: 9px 13px;
+}
+
+.delete-account-page .import-account-field textarea {
+    min-height: 76px;
+    padding: 11px 13px;
+    resize: vertical;
+}
+
+.delete-account-page .import-account-field input[type="file"] {
+    max-width: 100%;
+    color: #34416d;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.delete-account-page .import-account-field small {
+    color: #687086;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.delete-account-page .primary-action {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 3px;
+    border: 0;
+    border-radius: 10px;
+    background: #080d3d;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.delete-account-page .primary-action:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.delete-account-page .import-account-error {
+    margin: 10px 0;
+    color: #b4232c;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .delete-account-page .flow-content {
+        padding: max(10px, env(safe-area-inset-top)) 14px 28px;
+    }
+
+    .delete-account-page .delete-account-card {
+        padding: 20px 16px 17px;
+        border-radius: 19px;
+    }
+
+    .delete-account-page .delete-account-card h2 {
+        font-size: 19px;
+    }
+}

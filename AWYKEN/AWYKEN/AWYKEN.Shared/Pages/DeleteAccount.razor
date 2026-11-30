@@ -10,7 +10,7 @@
 
 <PageTitle>Delete Account - AWYKEN</PageTitle>
 
-<div class="flow-shell settings-screen">
+<div class="flow-shell settings-screen delete-account-page">
     <main class="flow-scroll"><div class="flow-content">
         <header class="flow-header">
             <button class="back-button" aria-label="Back to settings" @onclick='() => Navigation.NavigateTo("/settings")'>‹</button>
@@ -18,11 +18,11 @@
         </header>
         @if (Deleted)
         {
-            <section class="account-check-card"><h2>Account deleted</h2><p>Your account and saved personal data have been removed.</p><button class="primary-action" @onclick='() => Navigation.NavigateTo("/settings", replace: true)'>Continue</button></section>
+            <section class="account-check-card delete-account-card"><h2>Account deleted</h2><p>Your account and saved personal data have been removed.</p><button class="primary-action" @onclick='() => Navigation.NavigateTo("/settings", replace: true)'>Continue</button></section>
         }
         else
         {
-            <section class="account-check-card">
+            <section class="account-check-card delete-account-card">
                 <h2>Request account removal</h2>
                 @if (HasPendingRequest)
                 {
@@ -43,7 +43,7 @@
                     @if (RequestSubmitted) { <p role="status">Your request has been sent to the admin dashboard.</p> }
                 }
             </section>
-            <section class="account-check-card">
+            <section class="account-check-card delete-account-card">
                 <h2>Delete it yourself</h2>
                 <p>You can also permanently delete your account now by confirming your current password.</p>
                 <label class="import-account-field">Current password

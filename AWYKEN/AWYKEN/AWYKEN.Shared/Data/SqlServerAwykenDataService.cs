@@ -1152,9 +1152,10 @@ public sealed class SqlServerAwykenDataService(
         var profileId = await GetCurrentProfileIdAsync(db, cancellationToken);
         var profile = await db.Profiles.SingleAsync(item => item.Id == profileId, cancellationToken);
 
-        // Keep login email separate from the school email parsed from a COR.
+        // COR imports must not replace either the registered account email or the
+        // student's already saved school email. The parsed COR email is ignored.
+        var accountEmail = profile.Email;
         profile.FullName = student.FullName ?? profile.FullName;
-        profile.StudentEmail = student.Email ?? profile.StudentEmail;
         profile.StudentNumber = student.StudentNumber ?? profile.StudentNumber;
         profile.College = student.College ?? profile.College;
         profile.Program = student.Program ?? profile.Program;
@@ -1167,6 +1168,7 @@ public sealed class SqlServerAwykenDataService(
         profile.DateOfBirth = student.DateOfBirth ?? profile.DateOfBirth;
         if (string.IsNullOrWhiteSpace(profile.DisplayName))
             profile.DisplayName = student.FirstName ?? student.FullName;
+        profile.Email = accountEmail;
 
         await db.SaveChangesAsync(cancellationToken);
         await RefreshAsync(referenceDate, cancellationToken);

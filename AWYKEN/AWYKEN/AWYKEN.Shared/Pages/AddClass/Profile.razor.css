@@ -17,6 +17,7 @@
 .profile-edit-field { display: grid; gap: 7px; padding: 14px 20px; border-bottom: 1px solid #dce3ef; color: #68738e; font-size: 13px; font-weight: 650; }
 .profile-edit-field:last-child { border-bottom: 0; }
 .profile-edit-field input { width: 100%; min-height: 42px; box-sizing: border-box; padding: 9px 12px; border: 1px solid #dce3ef; border-radius: 10px; background: #fff; color: #191b2d; font: inherit; font-size: 15px; font-weight: 500; }
+.profile-edit-field input[readonly] { background: #f4f6fa; color: #68738e; cursor: default; }
 .profile-edit-field input:focus { outline: 2px solid #c9ccef; border-color: #858dc6; }
 .profile-edit-hint { margin: 0; padding: 12px 20px; color: #68738e; font-size: 12px; line-height: 1.5; }
 .profile-edit-message { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #edf8f1; color: #28643d; font-size: 13px; }
