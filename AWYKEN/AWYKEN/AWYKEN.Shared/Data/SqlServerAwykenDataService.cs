@@ -354,14 +354,18 @@ public sealed class SqlServerAwykenDataService(
         if (profile?.PasswordHash is null || !await Task.Run(() => LocalPasswordHasher.Verify(currentPassword, profile.PasswordHash), cancellationToken))
             return "Your password is incorrect.";
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Courses.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
-        await db.StudentIncentives.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
-        await db.SubjectTeacherAccess.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
-        await db.Schedule.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
-        await db.AccountRemovalRequests.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
-        await db.Profiles.Where(item => item.Id == profileId).ExecuteDeleteAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Courses.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+            await db.StudentIncentives.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+            await db.SubjectTeacherAccess.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+            await db.Schedule.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+            await db.AccountRemovalRequests.Where(item => item.ProfileId == profileId).ExecuteDeleteAsync(cancellationToken);
+            await db.Profiles.Where(item => item.Id == profileId).ExecuteDeleteAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
 
         accountSession.SignOut();
         await RefreshAsync(DateOnly.FromDateTime(DateTime.Today), cancellationToken);
@@ -431,32 +435,36 @@ public sealed class SqlServerAwykenDataService(
         if (request is null) return "That request is no longer pending.";
         if (admin.Id == request.ProfileId) return "You cannot review your own removal request.";
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var targetEmail = request.Email;
         var targetProfileId = request.ProfileId;
-        request.Status = approve ? "Approved" : "Rejected";
-        request.ReviewedAtUtc = DateTime.UtcNow;
-        request.ReviewedByProfileId = admin.Id;
-        request.IdImage = null;
-        request.IdImageContentType = null;
-        db.AdminActivityLogs.Add(new AdminActivityLogRecord
+        var strategy = db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
         {
-            ActorProfileId = admin.Id, ActorEmail = admin.Email!,
-            Action = approve ? "Account removal approved" : "Account removal rejected",
-            TargetProfileId = targetProfileId, TargetEmail = targetEmail, OccurredAtUtc = DateTime.UtcNow
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            request.Status = approve ? "Approved" : "Rejected";
+            request.ReviewedAtUtc = DateTime.UtcNow;
+            request.ReviewedByProfileId = admin.Id;
+            request.IdImage = null;
+            request.IdImageContentType = null;
+            db.AdminActivityLogs.Add(new AdminActivityLogRecord
+            {
+                ActorProfileId = admin.Id, ActorEmail = admin.Email!,
+                Action = approve ? "Account removal approved" : "Account removal rejected",
+                TargetProfileId = targetProfileId, TargetEmail = targetEmail, OccurredAtUtc = DateTime.UtcNow
+            });
+            if (approve)
+            {
+                await db.Courses.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+                await db.StudentIncentives.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+                await db.SubjectTeacherAccess.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+                await db.AccountRemovalRequests.Where(item => item.ProfileId == targetProfileId && item.Id != requestId)
+                    .ExecuteDeleteAsync(cancellationToken);
+                await db.Schedule.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+                await db.Profiles.Where(item => item.Id == targetProfileId).ExecuteDeleteAsync(cancellationToken);
+            }
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         });
-        if (approve)
-        {
-            await db.Courses.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
-            await db.StudentIncentives.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
-            await db.SubjectTeacherAccess.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
-            await db.AccountRemovalRequests.Where(item => item.ProfileId == targetProfileId && item.Id != requestId)
-                .ExecuteDeleteAsync(cancellationToken);
-            await db.Schedule.Where(item => item.ProfileId == targetProfileId).ExecuteDeleteAsync(cancellationToken);
-            await db.Profiles.Where(item => item.Id == targetProfileId).ExecuteDeleteAsync(cancellationToken);
-        }
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return null;
     }
 
