@@ -511,38 +511,42 @@ public sealed class SqlServerAwykenDataService(
 
         await InitializeAsync(cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
-        var actor = await RequireAdminAsync(db, cancellationToken);
-        var target = await db.Profiles.SingleOrDefaultAsync(
-            profile => profile.Id == profileId && profile.Email != null, cancellationToken);
-        if (target is null)
-            return "That account could not be found.";
-        if (target.IsDisabled && isAdmin)
-            return "Enable the account before granting administrator access.";
-        if (target.Id == actor.Id && !isAdmin)
-            return "You cannot remove your own administrator access.";
-        if (target.IsAdmin == isAdmin)
-            return null;
-
-        if (!isAdmin && target.IsAdmin && !target.IsDisabled && await db.Profiles.CountAsync(
-                profile => profile.IsAdmin && !profile.IsDisabled && profile.Email != null,
-                cancellationToken) <= 1)
-            return "The last enabled administrator cannot be demoted.";
-
-        target.IsAdmin = isAdmin;
-        db.AdminActivityLogs.Add(new AdminActivityLogRecord
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            ActorProfileId = actor.Id,
-            ActorEmail = actor.Email!,
-            Action = isAdmin ? "Administrator promoted" : "Administrator demoted",
-            TargetProfileId = target.Id,
-            TargetEmail = target.Email,
-            OccurredAtUtc = DateTime.UtcNow
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            var actor = await RequireAdminAsync(db, cancellationToken);
+            var target = await db.Profiles.SingleOrDefaultAsync(
+                profile => profile.Id == profileId && profile.Email != null, cancellationToken);
+            if (target is null)
+                return "That account could not be found.";
+            if (target.IsDisabled && isAdmin)
+                return "Enable the account before granting administrator access.";
+            if (target.Id == actor.Id && !isAdmin)
+                return "You cannot remove your own administrator access.";
+            if (target.IsAdmin == isAdmin)
+                return null;
+
+            if (!isAdmin && target.IsAdmin && !target.IsDisabled && await db.Profiles.CountAsync(
+                    profile => profile.IsAdmin && !profile.IsDisabled && profile.Email != null,
+                    cancellationToken) <= 1)
+                return "The last enabled administrator cannot be demoted.";
+
+            target.IsAdmin = isAdmin;
+            db.AdminActivityLogs.Add(new AdminActivityLogRecord
+            {
+                ActorProfileId = actor.Id,
+                ActorEmail = actor.Email!,
+                Action = isAdmin ? "Administrator promoted" : "Administrator demoted",
+                TargetProfileId = target.Id,
+                TargetEmail = target.Email,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return null;
         });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return null;
     }
 
     public async Task<string?> SetAccountDisabledAsync(int profileId, bool isDisabled,
@@ -553,36 +557,40 @@ public sealed class SqlServerAwykenDataService(
 
         await InitializeAsync(cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
-        var actor = await RequireAdminAsync(db, cancellationToken);
-        var target = await db.Profiles.SingleOrDefaultAsync(
-            profile => profile.Id == profileId && profile.Email != null, cancellationToken);
-        if (target is null)
-            return "That account could not be found.";
-        if (target.Id == actor.Id && isDisabled)
-            return "You cannot disable your own account.";
-        if (target.IsDisabled == isDisabled)
-            return null;
-
-        if (isDisabled && target.IsAdmin && await db.Profiles.CountAsync(
-                profile => profile.IsAdmin && !profile.IsDisabled && profile.Email != null,
-                cancellationToken) <= 1)
-            return "The last enabled administrator cannot be disabled.";
-
-        target.IsDisabled = isDisabled;
-        db.AdminActivityLogs.Add(new AdminActivityLogRecord
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            ActorProfileId = actor.Id,
-            ActorEmail = actor.Email!,
-            Action = isDisabled ? "Account disabled" : "Account enabled",
-            TargetProfileId = target.Id,
-            TargetEmail = target.Email,
-            OccurredAtUtc = DateTime.UtcNow
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            var actor = await RequireAdminAsync(db, cancellationToken);
+            var target = await db.Profiles.SingleOrDefaultAsync(
+                profile => profile.Id == profileId && profile.Email != null, cancellationToken);
+            if (target is null)
+                return "That account could not be found.";
+            if (target.Id == actor.Id && isDisabled)
+                return "You cannot disable your own account.";
+            if (target.IsDisabled == isDisabled)
+                return null;
+
+            if (isDisabled && target.IsAdmin && await db.Profiles.CountAsync(
+                    profile => profile.IsAdmin && !profile.IsDisabled && profile.Email != null,
+                    cancellationToken) <= 1)
+                return "The last enabled administrator cannot be disabled.";
+
+            target.IsDisabled = isDisabled;
+            db.AdminActivityLogs.Add(new AdminActivityLogRecord
+            {
+                ActorProfileId = actor.Id,
+                ActorEmail = actor.Email!,
+                Action = isDisabled ? "Account disabled" : "Account enabled",
+                TargetProfileId = target.Id,
+                TargetEmail = target.Email,
+                OccurredAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return null;
         });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return null;
     }
 
     public async Task<IReadOnlyList<AdminActivityLogRecord>> GetAdminActivityLogsAsync(
