@@ -1,15 +1,8 @@
 <div class="account-privacy-consent">
     <label>
         <input type="checkbox" checked="@IsChecked" @onchange="HandleConsentChanged" />
-        <span>I agree to the <button type="button" class="account-privacy-link" aria-expanded="@ShowNotice"
-                @onclick="ToggleNotice" @onclick:stopPropagation="true">Data Privacy Act notice</button> (Republic Act No. 10173).</span>
+        <span>I agree to the <a class="account-privacy-link" href="/settings/terms-of-use">Terms of Use</a> and <a class="account-privacy-link" href="/settings/privacy-policy">Privacy Policy</a>.</span>
     </label>
-    @if (ShowNotice)
-    {
-        <p class="account-privacy-details" role="note">
-            The information you provide on this website will be collected, processed, and stored in accordance with the Data Privacy Act of 2012 (Republic Act No. 10173). It will be used only for AWYKEN's academic and account purposes.
-        </p>
-    }
 </div>
 
 @code {
