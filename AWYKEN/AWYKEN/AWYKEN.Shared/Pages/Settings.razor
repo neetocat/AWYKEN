@@ -321,7 +321,7 @@
     <!-- BOTTOM NAVIGATION -->
 
     <nav class="bottom-nav" aria-label="Main navigation">
-        <button @onclick='() => Navigation.NavigateTo("/")'><span class="nav-icon">@Icon("home", 22)</span><span class="nav-label">Home</span></button>
+        <button @onclick='() => Navigation.NavigateTo("/home")'><span class="nav-icon">@Icon("home", 22)</span><span class="nav-label">Home</span></button>
         <button @onclick='() => Navigation.NavigateTo("/schedule")'><span class="nav-icon">@Icon("calendar", 22)</span><span class="nav-label">Schedule</span></button>
         <button class="add-nav" aria-label="Add class" @onclick='() => Navigation.NavigateTo("/add-class")'><span class="add-button">+</span><span class="nav-label">Add</span></button>
         <button @onclick='() => Navigation.NavigateTo("/notes")'><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" /></svg></span><span class="nav-label">Notes</span></button>
