@@ -252,7 +252,7 @@ public sealed class CorScheduleImporter(ILogger<CorScheduleImporter> logger)
         finally
         {
             logger.LogInformation("OCR finished for {FileName} in {ElapsedMilliseconds} ms.", fileName, stopwatch.ElapsedMilliseconds);
-            File.Delete(imagePath);
+            File.Delete(imagePath); //Dinedelete nya yung file after ng OCR
         }
     }
 

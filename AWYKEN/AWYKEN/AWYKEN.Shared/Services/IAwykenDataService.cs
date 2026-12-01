@@ -6,6 +6,7 @@ namespace AWYKEN.Shared.Data;
 /// Shared database operations used by all pages, keeping their profile and
 /// schedule values in sync with the same Azure SQL Database source of truth.
 /// </summary>
+/// Encapsulation
 public interface IAwykenDataService
 {
     bool IsAuthenticated { get; }
@@ -14,7 +15,7 @@ public interface IAwykenDataService
     Task<string?> SignInAsync(string email, string password, CancellationToken cancellationToken = default);
     Task<string?> DeleteMyAccountAsync(string currentPassword, CancellationToken cancellationToken = default);
     Task<string?> ChangePasswordAsync(string currentPassword, string newPassword, string confirmation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default); 
     Task<string?> SubmitAccountRemovalRequestAsync(string reason, byte[] idImage, string contentType, CancellationToken cancellationToken = default);
     Task<bool> HasPendingAccountRemovalRequestAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AccountRemovalRequestSummary>> GetAccountRemovalRequestsAsync(CancellationToken cancellationToken = default);
