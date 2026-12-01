@@ -578,7 +578,6 @@
     }
 
 .settings-section:has(.settings-row) {
-    border: 1px solid #dce2ec;
     overflow: hidden;
 }
 
